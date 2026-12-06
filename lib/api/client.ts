@@ -9,6 +9,7 @@ export type ShowDetail = components["schemas"]["ShowDetailOut"];
 export type Season = components["schemas"]["SeasonOut"];
 export type Episode = components["schemas"]["EpisodeOut"];
 export type ShowProgress = components["schemas"]["ShowProgressOut"] & {
+  episode_plays?: Record<string, number>;
   rating?: number | null;
   watchlist_id?: number | null;
 };

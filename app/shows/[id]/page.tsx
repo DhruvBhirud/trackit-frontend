@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Check, CheckCheck, Layers, ListChecks } from "lucide-react";
+import { Bookmark, Check, CheckCheck, Layers, ListChecks, RotateCcw } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { Pagination } from "@/components/Pagination";
 import { RatingBar } from "@/components/RatingBar";
@@ -119,21 +119,25 @@ export default function ShowDetailPage() {
     }
   }
 
-  async function handleEpisodeClick(ep: Episode) {
+  async function unwatchEpisode(episodeId: number) {
+    setActionError(null);
+    setBusy(true);
+    try {
+      await apiFetch(`/api/proxy/tracking/episodes/${episodeId}/watch`, {
+        method: "DELETE",
+      });
+      await refreshProgress();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Failed to unwatch episode");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleEpisodeWatchClick(ep: Episode) {
     const isWatched = watchedEpisodeIds.has(ep.id);
     if (isWatched) {
-      setActionError(null);
-      setBusy(true);
-      try {
-        await apiFetch(`/api/proxy/tracking/episodes/${ep.id}/watch`, {
-          method: "DELETE",
-        });
-        await refreshProgress();
-      } catch (err) {
-        setActionError(err instanceof ApiError ? err.message : "Failed to unwatch episode");
-      } finally {
-        setBusy(false);
-      }
+      await watchEpisode(ep.id, false, false);
       return;
     }
 
@@ -180,11 +184,14 @@ export default function ShowDetailPage() {
     });
   }
 
-  async function markSeasonWatched(seasonId: number) {
+  async function markSeasonWatched(seasonId: number, rewatch = false) {
     setActionError(null);
     setBusy(true);
     try {
-      await apiFetch(`/api/proxy/tracking/seasons/${seasonId}/watch`, { method: "POST" });
+      await apiFetch(`/api/proxy/tracking/seasons/${seasonId}/watch`, {
+        method: "POST",
+        body: JSON.stringify({ rewatch }),
+      });
       await refreshProgress();
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Failed to mark season watched");
@@ -232,6 +239,25 @@ export default function ShowDetailPage() {
     (safeEpPage - 1) * EPISODES_PER_PAGE,
     safeEpPage * EPISODES_PER_PAGE
   );
+
+  function getEpisodePlays(episodeId: number): number {
+    const mapPlays = progress?.episode_plays?.[String(episodeId)];
+    if (typeof mapPlays === "number" && mapPlays > 0) return mapPlays;
+    return watchedEpisodeIds.has(episodeId) ? 1 : 0;
+  }
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const eligibleSeasonEps = seasonEpisodes.filter(
+    (ep) => !ep.air_date || ep.air_date <= todayIso
+  );
+  const seasonUnwatchedCount = eligibleSeasonEps.filter(
+    (ep) => getEpisodePlays(ep.id) === 0
+  ).length;
+  const seasonHasAnyWatched = eligibleSeasonEps.some((ep) => getEpisodePlays(ep.id) > 0);
+  const seasonAllWatched = eligibleSeasonEps.length > 0 && seasonUnwatchedCount === 0;
+  const minSeasonPlays = seasonAllWatched
+    ? Math.min(...eligibleSeasonEps.map((ep) => getEpisodePlays(ep.id)))
+    : 0;
 
   return (
     <div className="space-y-8">
@@ -344,14 +370,41 @@ export default function ShowDetailPage() {
           </div>
 
           {user && currentSeason && (
-            <button
-              onClick={() => markSeasonWatched(currentSeason.id)}
-              disabled={busy}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-            >
-              <CheckCheck className="h-4 w-4" />
-              Mark Season Watched
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {!seasonAllWatched && (
+                <button
+                  type="button"
+                  onClick={() => markSeasonWatched(currentSeason.id, false)}
+                  disabled={busy}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  <CheckCheck className="h-4 w-4" />
+                  Mark Season Watched
+                </button>
+              )}
+
+              {seasonAllWatched ? (
+                <button
+                  type="button"
+                  onClick={() => markSeasonWatched(currentSeason.id, true)}
+                  disabled={busy}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  {`Watched (${minSeasonPlays}x) — Log Rewatch`}
+                </button>
+              ) : seasonHasAnyWatched ? (
+                <button
+                  type="button"
+                  onClick={() => markSeasonWatched(currentSeason.id, true)}
+                  disabled={busy}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 text-indigo-400" />
+                  Rewatch Season
+                </button>
+              ) : null}
+            </div>
           )}
         </div>
 
@@ -359,19 +412,28 @@ export default function ShowDetailPage() {
           <>
             <div className="divide-y divide-slate-800 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
               {pagedEpisodes.map((ep) => {
-                const watched = watchedEpisodeIds.has(ep.id);
+                const plays = getEpisodePlays(ep.id);
+                const watched = plays > 0;
                 return (
                   <div
                     key={ep.id}
-                    className="flex items-center justify-between gap-3 px-3.5 py-3 hover:bg-slate-800/40 sm:gap-4 sm:px-5 sm:py-3.5"
+                    className="flex flex-col gap-2.5 px-3.5 py-3 hover:bg-slate-800/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-3.5"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-white">
-                        <span className="mr-2 font-mono text-indigo-400">
-                          E{String(ep.episode_number).padStart(2, "0")}
-                        </span>
-                        {ep.name}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-white">
+                          <span className="mr-2 font-mono text-indigo-400">
+                            E{String(ep.episode_number).padStart(2, "0")}
+                          </span>
+                          {ep.name}
+                        </p>
+                        {watched && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                            <Check className="h-3 w-3" />
+                            {plays}x watched
+                          </span>
+                        )}
+                      </div>
                       <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">
                         {ep.air_date || "TBA"} {ep.runtime ? `· ${ep.runtime}m` : ""}
                         {ep.overview ? ` — ${ep.overview}` : ""}
@@ -379,19 +441,39 @@ export default function ShowDetailPage() {
                     </div>
 
                     {user && (
-                      <button
-                        type="button"
-                        onClick={() => handleEpisodeClick(ep)}
-                        disabled={busy}
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                          watched
-                            ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300"
-                            : "bg-slate-800 text-slate-200 hover:bg-indigo-600"
-                        }`}
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        {watched ? "Watched" : "Watch"}
-                      </button>
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        {watched ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleEpisodeWatchClick(ep)}
+                              disabled={busy}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-indigo-600 hover:text-white disabled:opacity-50"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              + Log Rewatch
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => unwatchEpisode(ep.id)}
+                              disabled={busy}
+                              className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300 disabled:opacity-50"
+                            >
+                              Unwatch
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleEpisodeWatchClick(ep)}
+                            disabled={busy}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-indigo-600 hover:text-white disabled:opacity-50"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            Watch
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 );
