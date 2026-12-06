@@ -246,7 +246,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
             value={queryInput}
             onChange={(e) => setQueryInput(e.target.value)}
             placeholder="Search Breaking Bad, Dune, Game of Thrones..."
-            className="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-10 pr-9 text-sm text-white outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-10 pr-9 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
           />
           {queryInput && (
             <button
@@ -269,7 +269,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
             if (nextType !== "tv") setLoadingMovie(true);
             setMediaType(nextType);
           }}
-          className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white outline-none focus:border-indigo-500"
+          className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
         >
           <option value="multi">All (Movies &amp; Shows)</option>
           <option value="tv">TV Shows</option>
@@ -295,9 +295,9 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Flame className="h-5 w-5 text-amber-400" />
-          <span className="text-sm font-medium text-slate-300">
+        <div className="flex min-w-0 items-center gap-2">
+          <Flame className="h-5 w-5 shrink-0 text-amber-400" />
+          <span className="break-words text-sm font-medium text-slate-300">
             {isSearchMode
               ? `Search results for "${activeQuery}"`
               : `Showing ${category.toLowerCase()} titles`}

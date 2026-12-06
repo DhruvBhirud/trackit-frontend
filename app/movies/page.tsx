@@ -209,7 +209,7 @@ export default function MoviesPage() {
         </div>
         <Link
           href="/search"
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 sm:w-auto"
         >
           <Plus className="h-4 w-4" />
           Search Movies
@@ -238,14 +238,14 @@ export default function MoviesPage() {
           </div>
 
           {user && (
-            <form onSubmit={onSearchSubmit} className="relative">
+            <form onSubmit={onSearchSubmit} className="relative w-full sm:w-auto">
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Filter watched movies..."
-                className="w-52 rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-xs text-white outline-none focus:border-indigo-500"
+                className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white outline-none focus:border-indigo-500 sm:w-52 sm:text-xs"
               />
               {(searchInput || activeSearch) && (
                 <button
@@ -283,11 +283,11 @@ export default function MoviesPage() {
                 return (
                   <div
                     key={movie.id}
-                    className="flex gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+                    className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3 sm:gap-4 sm:p-4"
                   >
                     <Link
                       href={`/movies/${movie.id}`}
-                      className="relative h-32 w-22 shrink-0 overflow-hidden rounded-xl bg-slate-800"
+                      className="relative h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-800 sm:h-32 sm:w-22"
                     >
                       {poster ? (
                         <Image

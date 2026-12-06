@@ -45,20 +45,20 @@ export function Pagination({
         <span className="font-medium text-slate-200">{total.toLocaleString()}</span>
       </p>
 
-      <div className="flex flex-wrap items-center justify-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
         <button
           type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 sm:px-2.5"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
-          Prev
+          <span className="hidden xs:inline sm:inline">Prev</span>
         </button>
 
         {pageNumbers.map((num, idx) =>
           num === "ellipsis" ? (
-            <span key={`e-${idx}`} className="px-1.5 text-xs text-slate-500">
+            <span key={`e-${idx}`} className="px-1 text-xs text-slate-500 sm:px-1.5">
               &hellip;
             </span>
           ) : (
@@ -66,7 +66,7 @@ export function Pagination({
               key={num}
               type="button"
               onClick={() => onPageChange(num)}
-              className={`min-w-[30px] rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+              className={`min-w-[28px] rounded-lg px-2 py-1.5 text-xs font-medium transition sm:min-w-[30px] sm:px-2.5 ${
                 num === page
                   ? "bg-indigo-600 text-white"
                   : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
@@ -81,9 +81,9 @@ export function Pagination({
           type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= pages}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 sm:px-2.5"
         >
-          Next
+          <span className="hidden xs:inline sm:inline">Next</span>
           <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </div>

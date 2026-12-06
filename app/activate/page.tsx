@@ -54,7 +54,7 @@ export default function ActivateDevicePage() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-7">
+    <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-7">
       <Tv className="mb-3 h-9 w-9 text-indigo-400" />
       <h1 className="text-xl font-bold text-white">Activate Device</h1>
       <p className="mt-1 text-sm text-slate-400">

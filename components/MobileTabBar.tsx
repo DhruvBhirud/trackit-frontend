@@ -48,7 +48,7 @@ export function MobileTabBar() {
           onClick={() => setMoreOpen(false)}
         >
           <div
-            className="fixed inset-x-0 bottom-16 z-50 mx-3 mb-2 rounded-2xl border border-slate-800 bg-slate-900 p-4 shadow-2xl"
+            className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-50 mx-3 mb-2 rounded-2xl border border-slate-800 bg-slate-900 p-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-2.5">

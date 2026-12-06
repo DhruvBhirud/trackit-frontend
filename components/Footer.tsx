@@ -4,11 +4,11 @@ export function Footer() {
   return (
     <footer className="mt-auto border-t border-slate-800/80 bg-slate-950/70 py-6 pb-24 text-xs text-slate-400 lg:pb-6">
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 sm:flex-row sm:items-center sm:px-6">
-        <p>
+        <p className="leading-relaxed">
           TrackIT &mdash; TV &amp; Movie Progress Tracker. This product uses the TMDB API
           but is not endorsed or certified by TMDB.
         </p>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link href="/settings/backup" className="hover:text-slate-200">
             Backup &amp; Restore
           </Link>

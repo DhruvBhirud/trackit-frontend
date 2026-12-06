@@ -35,7 +35,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-7">
+    <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-7">
       <h1 className="text-2xl font-bold text-white">Sign in to TrackIT</h1>
       <p className="mt-1 text-sm text-slate-400">
         Access your shows, watchlist, and connected API apps.
@@ -58,7 +58,7 @@ function LoginForm() {
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             placeholder="username or you@example.com"
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
           />
         </div>
         <div>
@@ -70,7 +70,7 @@ function LoginForm() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
           />
         </div>
         <button

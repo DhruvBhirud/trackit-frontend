@@ -75,14 +75,14 @@ function OAuthAuthorizeContent() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-7">
+    <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-7">
       <ShieldCheck className="mb-3 h-10 w-10 text-indigo-400" />
       <h1 className="text-xl font-bold text-white">Authorize Application</h1>
-      <p className="mt-2 text-sm text-slate-300">
+      <p className="mt-2 break-words text-sm text-slate-300">
         <strong className="text-white">{appName}</strong> wants access to your TrackIT account
         (<span className="text-indigo-300">@{user.username}</span>).
       </p>
-      <p className="mt-2 font-mono text-xs text-slate-400">Scope: {scope}</p>
+      <p className="mt-2 break-all font-mono text-xs text-slate-400">Scope: {scope}</p>
 
       {error && (
         <div className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">

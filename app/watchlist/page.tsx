@@ -170,7 +170,7 @@ export default function WatchlistPage() {
               return (
                 <div
                   key={item.id}
-                  className="flex items-center gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+                  className="flex min-w-0 items-start gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3 sm:items-center sm:gap-4 sm:p-4"
                 >
                   <Link
                     href={href}
@@ -181,9 +181,18 @@ export default function WatchlistPage() {
                     ) : null}
                   </Link>
                   <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
-                      {item.item_type}
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
+                        {item.item_type}
+                      </span>
+                      <button
+                        onClick={() => removeItem(item.id)}
+                        className="-mr-1 -mt-1 rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-rose-400"
+                        title="Remove"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                     <Link
                       href={href}
                       className="block truncate text-sm font-semibold text-white hover:text-indigo-300"
@@ -191,35 +200,28 @@ export default function WatchlistPage() {
                       {title}
                     </Link>
                     <p className="mt-1 text-xs text-slate-500">Rank #{item.rank}</p>
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
                       {item.movie && (
                         <button
                           onClick={() => markMovieWatched(item)}
                           disabled={busyId === item.id}
-                          className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
                         >
-                          <Check className="h-3 w-3" />
+                          <Check className="h-3 w-3 shrink-0" />
                           Mark Watched
                         </button>
                       )}
                       {item.show && (
                         <button
                           onClick={() => setConfirmShowItem(item)}
-                          className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
+                          className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
                         >
-                          <CheckCheck className="h-3 w-3" />
+                          <CheckCheck className="h-3 w-3 shrink-0" />
                           Mark All
                         </button>
                       )}
                     </div>
                   </div>
-                  <button
-                    onClick={() => removeItem(item.id)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-rose-400"
-                    title="Remove"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
                 </div>
               );
             })}

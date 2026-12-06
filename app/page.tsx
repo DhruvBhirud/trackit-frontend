@@ -4,7 +4,7 @@ import { ArrowRight, BarChart3, Bookmark, CheckCircle2, Film, KeyRound, Search, 
 export default function HomePage() {
   return (
     <div className="space-y-12 py-4">
-      <section className="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950/40 p-8 sm:p-12">
+      <section className="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950/40 p-5 sm:p-12">
         <div className="max-w-2xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300">
             <Tv className="h-3.5 w-3.5" />

@@ -205,11 +205,11 @@ export default function BackupRestorePage() {
       )}
 
       {/* Export TrackIT JSON Section */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <FileJson className="h-5 w-5 text-indigo-400" />
+              <FileJson className="h-5 w-5 shrink-0 text-indigo-400" />
               <h2 className="text-base font-semibold text-white">
                 Export Full TrackIT Backup (JSON)
               </h2>
@@ -224,7 +224,7 @@ export default function BackupRestorePage() {
             onClick={() =>
               downloadBackup("/api/proxy/backup/export/json", "trackit-backup.json")
             }
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500 sm:w-auto"
           >
             <Download className="h-4 w-4" />
             Download TrackIT JSON
@@ -233,12 +233,12 @@ export default function BackupRestorePage() {
       </section>
 
       {/* Import TV Time CSV / ZIP */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6">
         <div className="flex items-center gap-2">
-          <Upload className="h-5 w-5 text-cyan-400" />
+          <Upload className="h-5 w-5 shrink-0 text-cyan-400" />
           <h2 className="text-lg font-semibold text-white">Import TV Time Backup (CSV / ZIP)</h2>
         </div>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 break-words text-xs text-slate-400">
           Select <code className="text-slate-300">tvtime-movies-*.csv</code>,{" "}
           <code className="text-slate-300">tvtime-series-episodes-*.csv</code>, or a{" "}
           <code className="text-slate-300">.zip</code> archive containing them. Watched items are
@@ -251,7 +251,7 @@ export default function BackupRestorePage() {
             multiple
             accept=".csv,.zip"
             onChange={(e) => setTvtimeFiles(e.target.files)}
-            className="block w-full cursor-pointer rounded-xl border border-dashed border-slate-700 bg-slate-950 px-4 py-4 text-xs text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-indigo-500"
+            className="block w-full min-w-0 max-w-full cursor-pointer overflow-hidden text-ellipsis rounded-xl border border-dashed border-slate-700 bg-slate-950 px-3 py-3.5 text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-indigo-500 sm:px-4 sm:py-4"
           />
 
           <label className="flex items-center gap-2 text-xs text-slate-300">
@@ -259,7 +259,7 @@ export default function BackupRestorePage() {
               type="checkbox"
               checked={skipDuplicates}
               onChange={(e) => setSkipDuplicates(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-700 bg-slate-950 text-indigo-600"
+              className="h-4 w-4 shrink-0 rounded border-slate-700 bg-slate-950 text-indigo-600"
             />
             Skip duplicate plays already present in TrackIT
           </label>
@@ -267,7 +267,7 @@ export default function BackupRestorePage() {
           <button
             type="submit"
             disabled={submittingTvTime || !tvtimeFiles || tvtimeFiles.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-cyan-500 disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-cyan-500 disabled:opacity-50 sm:w-auto"
           >
             <Upload className="h-4 w-4" />
             {submittingTvTime ? "Uploading..." : "Start TV Time Import"}
@@ -276,7 +276,7 @@ export default function BackupRestorePage() {
 
         {activeJob && (
           <div className="mt-6 space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold uppercase tracking-wider text-indigo-300">
                 Job {activeJob.job_id.slice(0, 8)} &middot; {activeJob.status}
               </span>
@@ -292,7 +292,7 @@ export default function BackupRestorePage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-xs text-slate-300 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2 text-xs text-slate-300 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 Movies: {activeJob.processed_movies}/{activeJob.total_movies} (
                 {activeJob.imported_movies} logged, {activeJob.watchlisted_movies} watchlisted)
@@ -326,9 +326,9 @@ export default function BackupRestorePage() {
       </section>
 
       {/* Restore TrackIT JSON */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6">
         <div className="flex items-center gap-2">
-          <ArchiveRestore className="h-5 w-5 text-indigo-400" />
+          <ArchiveRestore className="h-5 w-5 shrink-0 text-indigo-400" />
           <h2 className="text-lg font-semibold text-white">Restore TrackIT JSON Backup</h2>
         </div>
 
@@ -337,12 +337,12 @@ export default function BackupRestorePage() {
             type="file"
             accept=".json,application/json"
             onChange={(e) => setJsonFile(e.target.files?.[0] ?? null)}
-            className="flex-1 cursor-pointer rounded-xl border border-dashed border-slate-700 bg-slate-950 px-4 py-3 text-xs text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+            className="w-full min-w-0 max-w-full flex-1 cursor-pointer overflow-hidden text-ellipsis rounded-xl border border-dashed border-slate-700 bg-slate-950 px-3 py-3 text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white sm:px-4"
           />
           <button
             type="submit"
             disabled={submittingJson || !jsonFile}
-            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+            className="w-full rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 sm:w-auto"
           >
             {submittingJson ? "Restoring..." : "Restore JSON"}
           </button>

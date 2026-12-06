@@ -124,23 +124,23 @@ export default function ApiAppsPage() {
         </div>
         <Link
           href="/activate"
-          className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+          className="inline-flex w-full items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 sm:w-auto"
         >
           Activate a Device Code
         </Link>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 text-xs text-slate-300">
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4 text-xs text-slate-300 sm:p-5">
         <p className="font-semibold text-white">API Connection Info</p>
-        <p className="mt-1 text-slate-400">
-          Base URL: <code className="text-indigo-300">{apiBase}</code> &middot; Required header:{" "}
+        <p className="mt-1 break-words leading-relaxed text-slate-400">
+          Base URL: <code className="break-all text-indigo-300">{apiBase}</code> &middot; Required header:{" "}
           <code className="text-indigo-300">trakt-api-version: 2</code> &amp;{" "}
           <code className="text-indigo-300">trakt-api-key: &lt;client_id&gt;</code>
         </p>
       </div>
 
       {createdSecret && (
-        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 text-sm">
+        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm sm:p-5">
           <p className="font-semibold text-emerald-300">
             App &ldquo;{createdSecret.name}&rdquo; created — copy your Client Secret now!
           </p>
@@ -148,8 +148,8 @@ export default function ApiAppsPage() {
             For security, the secret is only shown once.
           </p>
           <div className="mt-3 space-y-1 font-mono text-xs text-white">
-            <p>Client ID: {createdSecret.client_id}</p>
-            <p>Client Secret: {createdSecret.client_secret}</p>
+            <p className="break-all">Client ID: {createdSecret.client_id}</p>
+            <p className="break-all">Client Secret: {createdSecret.client_secret}</p>
           </div>
         </div>
       )}
@@ -163,7 +163,7 @@ export default function ApiAppsPage() {
       <div className="grid gap-8 lg:grid-cols-2">
         <form
           onSubmit={onCreate}
-          className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-6"
+          className="min-w-0 space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6"
         >
           <h2 className="flex items-center gap-2 text-base font-semibold text-white">
             <Plus className="h-4 w-4 text-indigo-400" />
@@ -177,7 +177,7 @@ export default function ApiAppsPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Plex Scrobbler"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white outline-none focus:border-indigo-500"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
             />
           </div>
           <div>
@@ -187,7 +187,7 @@ export default function ApiAppsPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional description"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white outline-none focus:border-indigo-500"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
             />
           </div>
           <div>
@@ -199,18 +199,18 @@ export default function ApiAppsPage() {
               required
               value={redirectUri}
               onChange={(e) => setRedirectUri(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-xs text-white outline-none focus:border-indigo-500"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-base text-white outline-none focus:border-indigo-500 sm:text-xs"
             />
           </div>
           <button
             type="submit"
-            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"
+            className="w-full rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 sm:w-auto"
           >
             Create API App
           </button>
         </form>
 
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <h2 className="text-base font-semibold text-white">
             Registered Apps ({appsData.total})
           </h2>
@@ -223,7 +223,7 @@ export default function ApiAppsPage() {
               {appsData.items.map((app) => (
                 <div
                   key={app.client_id}
-                  className="flex items-start justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+                  className="flex min-w-0 items-start justify-between gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:gap-4"
                 >
                   <div className="min-w-0 space-y-1">
                     <p className="font-semibold text-white">{app.name}</p>

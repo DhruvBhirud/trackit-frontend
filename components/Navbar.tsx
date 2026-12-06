@@ -241,11 +241,11 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-3.5 py-2.5 sm:flex-nowrap sm:px-6 sm:py-3">
           <div className="flex min-w-0 items-center gap-4">
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-lg font-bold tracking-tight text-white"
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-bold tracking-tight text-white sm:text-lg"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm shadow-indigo-500/30">
                 <Tv className="h-4 w-4" />
@@ -277,120 +277,123 @@ export function Navbar() {
             </nav>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
-            {/* Universal Search Bar + Inline Results Card */}
-            <div ref={searchContainerRef} className="relative">
-              <form onSubmit={onSubmitSearch} className="flex items-center">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onFocus={() => {
-                      if (searchQuery.trim() || results.length > 0) {
-                        setDropdownOpen(true);
-                      }
+          {/* Universal Search Bar + Inline Results Card */}
+          <div
+            ref={searchContainerRef}
+            className="relative order-last w-full sm:order-none sm:ml-auto sm:w-auto"
+          >
+            <form onSubmit={onSubmitSearch} className="flex w-full items-stretch">
+              <div className="relative flex-1 sm:flex-initial">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onFocus={() => {
+                    if (searchQuery.trim() || results.length > 0) {
+                      setDropdownOpen(true);
+                    }
+                  }}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (e.target.value.trim().length >= 2) {
+                      setDropdownOpen(true);
+                    }
+                  }}
+                  placeholder="Search shows & movies..."
+                  className="w-full rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-44 sm:pl-7 sm:pr-6 sm:text-xs md:w-52 xl:w-56"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setResults([]);
+                      setTotalResults(0);
+                      setSearchError(null);
+                      setActionNotice(null);
                     }}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      if (e.target.value.trim().length >= 2) {
-                        setDropdownOpen(true);
-                      }
-                    }}
-                    placeholder="Search shows & movies..."
-                    className="w-28 rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-7 pr-6 text-xs text-white placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-40 xl:w-48"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery("");
-                        setResults([]);
-                        setTotalResults(0);
-                        setSearchError(null);
-                        setActionNotice(null);
-                      }}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                      title="Clear"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  )}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-white"
+                    title="Clear"
+                  >
+                    <X className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="submit"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-r-lg border border-indigo-600 bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500 sm:px-2.5"
+                title="Search movies & shows"
+              >
+                <Search className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden xl:inline">Search</span>
+              </button>
+            </form>
+
+            {dropdownOpen && (
+              <div className="absolute inset-x-0 top-full z-50 mt-2 flex max-h-[68vh] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl sm:inset-x-auto sm:right-0 sm:w-[30rem]">
+                <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5 sm:px-4">
+                  <span className="text-xs font-semibold text-slate-300">
+                    {searching
+                      ? "Searching TMDB..."
+                      : searchQuery.trim()
+                      ? `Results (${totalResults.toLocaleString()})`
+                      : "Type to search movies & shows"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDropdownOpen(false)}
+                    className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                    title="Close"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-                <button
-                  type="submit"
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-r-lg border border-indigo-600 bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500"
-                  title="Search movies & shows"
-                >
-                  <Search className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden xl:inline">Search</span>
-                </button>
-              </form>
 
-              {dropdownOpen && (
-                <div className="fixed inset-x-4 top-16 z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[30rem]">
-                  <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5">
-                    <span className="text-xs font-semibold text-slate-300">
-                      {searching
-                        ? "Searching TMDB..."
-                        : searchQuery.trim()
-                        ? `Results (${totalResults.toLocaleString()})`
-                        : "Type to search movies & shows"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setDropdownOpen(false)}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
-                      title="Close"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                {(searchError || actionNotice) && (
+                  <div className="border-b border-slate-800 px-3.5 py-2 text-xs sm:px-4">
+                    {searchError && <p className="text-rose-300">{searchError}</p>}
+                    {actionNotice && <p className="text-emerald-300">{actionNotice}</p>}
                   </div>
+                )}
 
-                  {(searchError || actionNotice) && (
-                    <div className="border-b border-slate-800 px-4 py-2 text-xs">
-                      {searchError && <p className="text-rose-300">{searchError}</p>}
-                      {actionNotice && <p className="text-emerald-300">{actionNotice}</p>}
+                <div className="flex-1 divide-y divide-slate-800/80 overflow-y-auto">
+                  {searching && results.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-slate-400">Searching...</div>
+                  ) : results.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-slate-400">
+                      {searchQuery.trim()
+                        ? `No matches found for "${searchQuery.trim()}".`
+                        : "Enter a movie or TV show title and press Search."}
                     </div>
-                  )}
+                  ) : (
+                    results.map((item) => {
+                      const key = `${item.media_type}-${item.tmdb_id}`;
+                      const poster = tmdbImageUrl(item.poster_path, "w342");
+                      const watched = watchedKeys.has(key);
+                      const detailHref = item.local_id
+                        ? item.media_type === "movie"
+                          ? `/movies/${item.local_id}`
+                          : `/shows/${item.local_id}`
+                        : null;
 
-                  <div className="flex-1 divide-y divide-slate-800/80 overflow-y-auto">
-                    {searching && results.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-slate-400">Searching...</div>
-                    ) : results.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-slate-400">
-                        {searchQuery.trim()
-                          ? `No matches found for "${searchQuery.trim()}".`
-                          : "Enter a movie or TV show title and press Search."}
-                      </div>
-                    ) : (
-                      results.map((item) => {
-                        const key = `${item.media_type}-${item.tmdb_id}`;
-                        const poster = tmdbImageUrl(item.poster_path, "w342");
-                        const watched = watchedKeys.has(key);
-                        const detailHref = item.local_id
-                          ? item.media_type === "movie"
-                            ? `/movies/${item.local_id}`
-                            : `/shows/${item.local_id}`
-                          : null;
+                      return (
+                        <div
+                          key={key}
+                          className="flex items-start gap-3 px-3.5 py-2.5 hover:bg-slate-800/40 sm:items-center sm:px-4 sm:py-3"
+                        >
+                          <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-slate-800">
+                            {poster ? (
+                              <Image
+                                src={poster}
+                                alt={item.title}
+                                fill
+                                className="object-cover"
+                                sizes="40px"
+                              />
+                            ) : null}
+                          </div>
 
-                        return (
-                          <div
-                            key={key}
-                            className="flex items-center gap-3 px-4 py-3 hover:bg-slate-800/40"
-                          >
-                            <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-slate-800">
-                              {poster ? (
-                                <Image
-                                  src={poster}
-                                  alt={item.title}
-                                  fill
-                                  className="object-cover"
-                                  sizes="40px"
-                                />
-                              ) : null}
-                            </div>
-
+                          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
                                 <span
@@ -461,30 +464,32 @@ export function Navbar() {
                               </button>
                             </div>
                           </div>
-                        );
-                      })
-                    )}
-                  </div>
-
-                  {/* Card Footer: Open in Discover Page */}
-                  <div className="border-t border-slate-800 bg-slate-950/90 px-4 py-2.5">
-                    <Link
-                      href={discoverHref}
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center justify-between text-xs font-semibold text-indigo-400 transition hover:text-indigo-300"
-                    >
-                      <span>
-                        {searchQuery.trim()
-                          ? `Open "${searchQuery.trim()}" in Discover page`
-                          : "Open Discover page"}
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
-              )}
-            </div>
 
+                {/* Card Footer: Open in Discover Page */}
+                <div className="border-t border-slate-800 bg-slate-950/90 px-3.5 py-2.5 sm:px-4">
+                  <Link
+                    href={discoverHref}
+                    onClick={() => setDropdownOpen(false)}
+                    className="flex items-center justify-between gap-2 text-xs font-semibold text-indigo-400 transition hover:text-indigo-300"
+                  >
+                    <span className="truncate">
+                      {searchQuery.trim()
+                        ? `Open "${searchQuery.trim()}" in Discover page`
+                        : "Open Discover page"}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             {loading ? (
               <div className="h-8 w-20 animate-pulse rounded-lg bg-slate-800" />
             ) : user ? (
@@ -494,23 +499,23 @@ export function Navbar() {
                 </span>
                 <button
                   onClick={handleLogout}
-                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800"
+                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 sm:px-3"
                 >
                   <LogOut className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden sm:inline">Sign out</span>
                 </button>
               </div>
             ) : (
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/login"
-                  className="shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:text-white"
+                  className="shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium text-slate-300 transition hover:text-white sm:px-2.5"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/register"
-                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-500"
+                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-500 sm:px-3"
                 >
                   <Film className="h-3.5 w-3.5 shrink-0" />
                   Get started
@@ -519,7 +524,6 @@ export function Navbar() {
             )}
           </div>
         </div>
-
       </header>
 
       <ConfirmDialog

@@ -32,8 +32,8 @@ export function DiscoverCard({
     : null;
 
   return (
-    <div className="flex gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-      <div className="relative h-32 w-22 shrink-0 overflow-hidden rounded-xl bg-slate-800">
+    <div className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3 sm:gap-4 sm:p-4">
+      <div className="relative h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-800 sm:h-32 sm:w-22">
         {poster ? (
           <Image src={poster} alt={item.title} fill className="object-cover" sizes="88px" />
         ) : (
@@ -69,16 +69,16 @@ export function DiscoverCard({
           ) : (
             <h3 className="mt-1 truncate text-sm font-semibold text-white">{item.title}</h3>
           )}
-          <p className="mt-1 line-clamp-3 text-xs text-slate-400">{item.overview}</p>
+          <p className="mt-1 line-clamp-2 text-xs text-slate-400 sm:line-clamp-3">{item.overview}</p>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
           {detailHref ? (
             <Link
               href={detailHref}
-              className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+              className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
             >
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-3 w-3 shrink-0" />
               View
             </Link>
           ) : (
@@ -86,9 +86,9 @@ export function DiscoverCard({
               type="button"
               onClick={() => onImport(item)}
               disabled={importing || marking}
-              className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
+              className="inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
             >
-              <Download className="h-3 w-3" />
+              <Download className="h-3 w-3 shrink-0" />
               {importing ? "Importing..." : "Import & Track"}
             </button>
           )}
@@ -102,7 +102,7 @@ export function DiscoverCard({
                 ? "Mark movie as watched"
                 : "Mark all aired episodes as watched"
             }
-            className={`inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+            className={`inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 sm:flex-initial ${
               watched
                 ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30"
                 : "bg-emerald-600 text-white hover:bg-emerald-500"
@@ -110,12 +110,12 @@ export function DiscoverCard({
           >
             {item.media_type === "movie" ? (
               <>
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-3.5 w-3.5 shrink-0" />
                 {marking ? "Saving..." : watched ? "Watched" : "Mark Watched"}
               </>
             ) : (
               <>
-                <CheckCheck className="h-3.5 w-3.5" />
+                <CheckCheck className="h-3.5 w-3.5 shrink-0" />
                 {marking ? "Saving..." : watched ? "All Watched" : "Mark All"}
               </>
             )}
