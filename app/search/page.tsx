@@ -11,6 +11,7 @@ import {
   ApiError,
   PaginatedResponse,
   SearchResult,
+  toggleDiscoverWatchlistItem,
 } from "@/lib/api/client";
 
 const SECTION_LIMIT = 9;
@@ -43,6 +44,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
 
   const [importingKey, setImportingKey] = useState<string | null>(null);
   const [markingKey, setMarkingKey] = useState<string | null>(null);
+  const [watchlistBusyKey, setWatchlistBusyKey] = useState<string | null>(null);
   const [watchedKeys, setWatchedKeys] = useState<Set<string>>(new Set());
   const [confirmShow, setConfirmShow] = useState<SearchResult | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -227,6 +229,39 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     }
   }
 
+  async function toggleWatchlist(item: SearchResult) {
+    const key = `${item.media_type}-${item.tmdb_id}`;
+    setWatchlistBusyKey(key);
+    setError(null);
+    setNotice(null);
+    try {
+      const { localId, watchlistId } = await toggleDiscoverWatchlistItem(item);
+      const patch = (prev: PaginatedResponse<SearchResult>) => ({
+        ...prev,
+        items: prev.items.map((x) =>
+          x.tmdb_id === item.tmdb_id ? { ...x, local_id: localId, watchlist_id: watchlistId } : x
+        ),
+      });
+      if (item.media_type === "movie") setMovieData(patch);
+      else setTvData(patch);
+      setNotice(
+        watchlistId
+          ? `Added "${item.title}" to your watchlist.`
+          : `Removed "${item.title}" from your watchlist.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.status === 401
+            ? "Please sign in to manage your watchlist."
+            : err.message
+          : "Failed to update watchlist"
+      );
+    } finally {
+      setWatchlistBusyKey(null);
+    }
+  }
+
   const categoryLabel = category === "trending" ? "Trending" : "Popular";
 
   return (
@@ -367,8 +402,10 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                         importing={importingKey === key}
                         marking={markingKey === key}
                         watched={watchedKeys.has(key)}
+                        watchlistBusy={watchlistBusyKey === key}
                         onImport={importInPlace}
                         onMarkShortcut={(it) => setConfirmShow(it)}
+                        onToggleWatchlist={toggleWatchlist}
                       />
                     );
                   })}
@@ -418,8 +455,10 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                         importing={importingKey === key}
                         marking={markingKey === key}
                         watched={watchedKeys.has(key)}
+                        watchlistBusy={watchlistBusyKey === key}
                         onImport={importInPlace}
                         onMarkShortcut={markMovieWatched}
+                        onToggleWatchlist={toggleWatchlist}
                       />
                     );
                   })}

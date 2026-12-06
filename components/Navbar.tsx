@@ -34,6 +34,7 @@ import {
   PaginatedResponse,
   SearchResult,
   tmdbImageUrl,
+  toggleDiscoverWatchlistItem,
   UnreadCounts,
 } from "@/lib/api/client";
 import { useAuth } from "./AuthProvider";
@@ -69,6 +70,7 @@ export function Navbar() {
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [importingKey, setImportingKey] = useState<string | null>(null);
   const [markingKey, setMarkingKey] = useState<string | null>(null);
+  const [watchlistBusyKey, setWatchlistBusyKey] = useState<string | null>(null);
   const [watchedKeys, setWatchedKeys] = useState<Set<string>>(new Set());
   const [confirmShow, setConfirmShow] = useState<SearchResult | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -389,6 +391,38 @@ export function Navbar() {
     }
   }
 
+  async function toggleSearchWatchlist(item: SearchResult) {
+    const key = `${item.media_type}-${item.tmdb_id}`;
+    setWatchlistBusyKey(key);
+    setSearchError(null);
+    setActionNotice(null);
+    try {
+      const { localId, watchlistId } = await toggleDiscoverWatchlistItem(item);
+      setResults((prev) =>
+        prev.map((x) =>
+          x.media_type === item.media_type && x.tmdb_id === item.tmdb_id
+            ? { ...x, local_id: localId, watchlist_id: watchlistId }
+            : x
+        )
+      );
+      setActionNotice(
+        watchlistId
+          ? `Added "${item.title}" to your watchlist.`
+          : `Removed "${item.title}" from your watchlist.`
+      );
+    } catch (err) {
+      setSearchError(
+        err instanceof ApiError
+          ? err.status === 401
+            ? "Please sign in to manage your watchlist."
+            : err.message
+          : "Failed to update watchlist"
+      );
+    } finally {
+      setWatchlistBusyKey(null);
+    }
+  }
+
   const discoverHref = searchQuery.trim()
     ? `/search?q=${encodeURIComponent(searchQuery.trim())}`
     : "/search";
@@ -662,6 +696,32 @@ export function Navbar() {
                                   {importingKey === key ? "..." : "Import"}
                                 </button>
                               )}
+
+                              <button
+                                type="button"
+                                onClick={() => toggleSearchWatchlist(item)}
+                                disabled={
+                                  importingKey === key ||
+                                  markingKey === key ||
+                                  watchlistBusyKey === key
+                                }
+                                title={
+                                  item.watchlist_id
+                                    ? "Remove from watchlist"
+                                    : "Add to watchlist"
+                                }
+                                className={`inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
+                                  item.watchlist_id
+                                    ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
+                                    : "border-slate-700 bg-slate-950 text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300"
+                                }`}
+                              >
+                                <Bookmark
+                                  className={`h-3 w-3 ${
+                                    item.watchlist_id ? "fill-cyan-300" : ""
+                                  }`}
+                                />
+                              </button>
 
                               <button
                                 type="button"

@@ -13,11 +13,17 @@ export type ShowProgress = components["schemas"]["ShowProgressOut"] & {
   rating?: number | null;
   watchlist_id?: number | null;
 };
-export type MyShowItem = components["schemas"]["MyShowItemOut"];
-export type MyMovieItem = components["schemas"]["MyMovieItemOut"];
+export type MyShowItem = Omit<components["schemas"]["MyShowItemOut"], "progress"> & {
+  progress: ShowProgress;
+};
+export type MyMovieItem = components["schemas"]["MyMovieItemOut"] & {
+  watchlist_id?: number | null;
+};
 export type WatchlistItem = components["schemas"]["WatchlistItemOut"];
 export type Rating = components["schemas"]["RatingOut"];
-export type SearchResult = components["schemas"]["SearchResultItem"];
+export type SearchResult = components["schemas"]["SearchResultItem"] & {
+  watchlist_id?: number | null;
+};
 export type UserStats = components["schemas"]["UserStatsOut"];
 export type OAuthClient = components["schemas"]["OAuthClientOut"];
 export type OAuthClientCreated = components["schemas"]["OAuthClientCreatedOut"];
@@ -220,4 +226,32 @@ export function tmdbImageUrl(
   if (!path) return null;
   if (path.startsWith("http")) return path;
   return `https://image.tmdb.org/t/p/${size}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+export async function toggleDiscoverWatchlistItem(
+  item: SearchResult
+): Promise<{ localId: number; watchlistId: number | null }> {
+  if (item.watchlist_id) {
+    await apiFetch(`/api/proxy/tracking/watchlist/${item.watchlist_id}`, {
+      method: "DELETE",
+    });
+    return { localId: item.local_id!, watchlistId: null };
+  }
+  let localId = item.local_id;
+  if (!localId) {
+    const endpoint =
+      item.media_type === "movie"
+        ? `/api/proxy/catalog/movies/${item.tmdb_id}/import`
+        : `/api/proxy/catalog/shows/${item.tmdb_id}/import`;
+    const imported = await apiFetch<{ id: number }>(endpoint, { method: "POST" });
+    localId = imported.id;
+  }
+  const created = await apiFetch<{ id: number }>("/api/proxy/tracking/watchlist", {
+    method: "POST",
+    body: JSON.stringify({
+      item_type: item.media_type === "movie" ? "movie" : "show",
+      item_id: localId,
+    }),
+  });
+  return { localId, watchlistId: created.id };
 }

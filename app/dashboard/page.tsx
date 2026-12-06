@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Check, CheckCheck, Flame, Plus, Search, Tv, X } from "lucide-react";
+import { Bookmark, Check, CheckCheck, Flame, Plus, Search, Tv, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DiscoverCard } from "@/components/DiscoverCard";
@@ -15,6 +15,7 @@ import {
   PaginatedResponse,
   SearchResult,
   tmdbImageUrl,
+  toggleDiscoverWatchlistItem,
 } from "@/lib/api/client";
 
 const TRACKED_LIMIT = 12;
@@ -58,6 +59,7 @@ export default function DashboardPage() {
   const [busyEpisodeId, setBusyEpisodeId] = useState<number | null>(null);
   const [importingId, setImportingId] = useState<number | null>(null);
   const [markingId, setMarkingId] = useState<number | null>(null);
+  const [watchlistBusyId, setWatchlistBusyId] = useState<number | null>(null);
   const [watchedDiscoverIds, setWatchedDiscoverIds] = useState<Set<number>>(new Set());
   const [confirmTarget, setConfirmTarget] = useState<ConfirmShowTarget | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -176,6 +178,72 @@ export default function DashboardPage() {
       );
     } finally {
       setImportingId(null);
+    }
+  }
+
+  async function toggleTrackedShowWatchlist(showId: number, currentWlId: number | null | undefined, showName: string) {
+    setWatchlistBusyId(showId);
+    setError(null);
+    setNotice(null);
+    try {
+      if (currentWlId) {
+        await apiFetch(`/api/proxy/tracking/watchlist/${currentWlId}`, { method: "DELETE" });
+        setShowsData((prev) => ({
+          ...prev,
+          items: prev.items.map((x) =>
+            x.show.id === showId ? { ...x, progress: { ...x.progress, watchlist_id: null } } : x
+          ),
+        }));
+        setNotice(`Removed "${showName}" from your watchlist.`);
+      } else {
+        const created = await apiFetch<{ id: number }>("/api/proxy/tracking/watchlist", {
+          method: "POST",
+          body: JSON.stringify({ item_type: "show", item_id: showId }),
+        });
+        setShowsData((prev) => ({
+          ...prev,
+          items: prev.items.map((x) =>
+            x.show.id === showId
+              ? { ...x, progress: { ...x.progress, watchlist_id: created.id } }
+              : x
+          ),
+        }));
+        setNotice(`Added "${showName}" to your watchlist.`);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to update watchlist");
+    } finally {
+      setWatchlistBusyId(null);
+    }
+  }
+
+  async function toggleDiscoverShowWatchlist(item: SearchResult) {
+    setWatchlistBusyId(item.tmdb_id);
+    setError(null);
+    setNotice(null);
+    try {
+      const { localId, watchlistId } = await toggleDiscoverWatchlistItem(item);
+      setDiscoverData((prev) => ({
+        ...prev,
+        items: prev.items.map((x) =>
+          x.tmdb_id === item.tmdb_id ? { ...x, local_id: localId, watchlist_id: watchlistId } : x
+        ),
+      }));
+      setNotice(
+        watchlistId
+          ? `Added "${item.title}" to your watchlist.`
+          : `Removed "${item.title}" from your watchlist.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.status === 401
+            ? "Please sign in to manage your watchlist."
+            : err.message
+          : "Failed to update watchlist"
+      );
+    } finally {
+      setWatchlistBusyId(null);
     }
   }
 
@@ -385,23 +453,45 @@ export default function DashboardPage() {
                           <span>
                             {progress.episodes_watched} / {progress.aired_episodes} aired episodes
                           </span>
-                          {progress.status !== "completed" && (
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() =>
-                                setConfirmTarget({
-                                  kind: "tracked",
-                                  showId: show.id,
-                                  name: show.name,
-                                })
+                                toggleTrackedShowWatchlist(show.id, progress.watchlist_id, show.name)
                               }
-                              disabled={markingId === show.id}
-                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] font-medium text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300"
+                              disabled={watchlistBusyId === show.id}
+                              title={
+                                progress.watchlist_id ? "Remove from watchlist" : "Add to watchlist"
+                              }
+                              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium transition disabled:opacity-50 ${
+                                progress.watchlist_id
+                                  ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
+                                  : "border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300"
+                              }`}
                             >
-                              <CheckCheck className="h-3 w-3" />
-                              Mark All
+                              <Bookmark
+                                className={`h-3 w-3 ${progress.watchlist_id ? "fill-cyan-300" : ""}`}
+                              />
+                              {progress.watchlist_id ? "Watchlisted" : "Watchlist"}
                             </button>
-                          )}
+                            {progress.status !== "completed" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmTarget({
+                                    kind: "tracked",
+                                    showId: show.id,
+                                    name: show.name,
+                                  })
+                                }
+                                disabled={markingId === show.id}
+                                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] font-medium text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300"
+                              >
+                                <CheckCheck className="h-3 w-3" />
+                                Mark All
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
 
@@ -496,8 +586,10 @@ export default function DashboardPage() {
                   importing={importingId === item.tmdb_id}
                   marking={markingId === item.tmdb_id}
                   watched={watchedDiscoverIds.has(item.tmdb_id)}
+                  watchlistBusy={watchlistBusyId === item.tmdb_id}
                   onImport={importShowInPlace}
                   onMarkShortcut={(it) => setConfirmTarget({ kind: "discover", item: it })}
+                  onToggleWatchlist={toggleDiscoverShowWatchlist}
                 />
               ))}
             </div>

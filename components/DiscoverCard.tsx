@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Check, CheckCheck, Download, ExternalLink } from "lucide-react";
+import { Bookmark, Check, CheckCheck, Download, ExternalLink } from "lucide-react";
 import { SearchResult, tmdbImageUrl } from "@/lib/api/client";
 
 interface DiscoverCardProps {
@@ -11,8 +11,10 @@ interface DiscoverCardProps {
   importing: boolean;
   marking: boolean;
   watched?: boolean;
+  watchlistBusy?: boolean;
   onImport: (item: SearchResult) => void;
   onMarkShortcut: (item: SearchResult) => void;
+  onToggleWatchlist?: (item: SearchResult) => void;
 }
 
 export function DiscoverCard({
@@ -21,9 +23,12 @@ export function DiscoverCard({
   importing,
   marking,
   watched = false,
+  watchlistBusy = false,
   onImport,
   onMarkShortcut,
+  onToggleWatchlist,
 }: DiscoverCardProps) {
+  const inWatchlist = Boolean(item.watchlist_id);
   const poster = tmdbImageUrl(item.poster_path, "w342");
   const detailHref = item.local_id
     ? item.media_type === "movie"
@@ -120,6 +125,23 @@ export function DiscoverCard({
               </>
             )}
           </button>
+
+          {onToggleWatchlist && (
+            <button
+              type="button"
+              onClick={() => onToggleWatchlist(item)}
+              disabled={importing || marking || watchlistBusy}
+              title={inWatchlist ? "Remove from watchlist" : "Add to watchlist"}
+              className={`inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+                inWatchlist
+                  ? "border border-cyan-500/40 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25"
+                  : "border border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300"
+              }`}
+            >
+              <Bookmark className={`h-3.5 w-3.5 shrink-0 ${inWatchlist ? "fill-cyan-300" : ""}`} />
+              <span>{watchlistBusy ? "..." : inWatchlist ? "Watchlisted" : "Watchlist"}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

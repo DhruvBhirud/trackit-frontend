@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Check, Film, Flame, Plus, Search, Star, X } from "lucide-react";
+import { Bookmark, Check, Film, Flame, Plus, Search, Star, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { DiscoverCard } from "@/components/DiscoverCard";
 import { Pagination } from "@/components/Pagination";
@@ -14,6 +14,7 @@ import {
   PaginatedResponse,
   SearchResult,
   tmdbImageUrl,
+  toggleDiscoverWatchlistItem,
 } from "@/lib/api/client";
 
 const WATCHED_LIMIT = 12;
@@ -51,6 +52,7 @@ export default function MoviesPage() {
 
   const [importingId, setImportingId] = useState<number | null>(null);
   const [markingId, setMarkingId] = useState<number | null>(null);
+  const [watchlistBusyId, setWatchlistBusyId] = useState<number | null>(null);
   const [watchedDiscoverIds, setWatchedDiscoverIds] = useState<Set<number>>(new Set());
   const [busyMovieId, setBusyMovieId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -198,6 +200,74 @@ export default function MoviesPage() {
     }
   }
 
+  async function toggleWatchedMovieWatchlist(
+    movieId: number,
+    currentWlId: number | null | undefined,
+    title: string
+  ) {
+    setWatchlistBusyId(movieId);
+    setError(null);
+    setNotice(null);
+    try {
+      if (currentWlId) {
+        await apiFetch(`/api/proxy/tracking/watchlist/${currentWlId}`, { method: "DELETE" });
+        setMyMoviesData((prev) => ({
+          ...prev,
+          items: prev.items.map((x) =>
+            x.movie.id === movieId ? { ...x, watchlist_id: null } : x
+          ),
+        }));
+        setNotice(`Removed "${title}" from your watchlist.`);
+      } else {
+        const created = await apiFetch<{ id: number }>("/api/proxy/tracking/watchlist", {
+          method: "POST",
+          body: JSON.stringify({ item_type: "movie", item_id: movieId }),
+        });
+        setMyMoviesData((prev) => ({
+          ...prev,
+          items: prev.items.map((x) =>
+            x.movie.id === movieId ? { ...x, watchlist_id: created.id } : x
+          ),
+        }));
+        setNotice(`Added "${title}" to your watchlist.`);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to update watchlist");
+    } finally {
+      setWatchlistBusyId(null);
+    }
+  }
+
+  async function toggleDiscoverMovieWatchlist(item: SearchResult) {
+    setWatchlistBusyId(item.tmdb_id);
+    setError(null);
+    setNotice(null);
+    try {
+      const { localId, watchlistId } = await toggleDiscoverWatchlistItem(item);
+      setDiscoverData((prev) => ({
+        ...prev,
+        items: prev.items.map((x) =>
+          x.tmdb_id === item.tmdb_id ? { ...x, local_id: localId, watchlist_id: watchlistId } : x
+        ),
+      }));
+      setNotice(
+        watchlistId
+          ? `Added "${item.title}" to your watchlist.`
+          : `Removed "${item.title}" from your watchlist.`
+      );
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.status === 401
+            ? "Please sign in to manage your watchlist."
+            : err.message
+          : "Failed to update watchlist"
+      );
+    } finally {
+      setWatchlistBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-10">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -278,7 +348,7 @@ export default function MoviesPage() {
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {myMoviesData.items.map(({ movie, plays, rating }) => {
+              {myMoviesData.items.map(({ movie, plays, rating, watchlist_id }) => {
                 const poster = tmdbImageUrl(movie.poster_path, "w342");
                 return (
                   <div
@@ -330,13 +400,34 @@ export default function MoviesPage() {
                         </div>
                       </div>
 
-                      <button
-                        onClick={() => logRewatch(movie.id)}
-                        disabled={busyMovieId === movie.id}
-                        className="mt-3 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-indigo-600 hover:text-white disabled:opacity-50"
-                      >
-                        {busyMovieId === movie.id ? "Logging..." : "+ Log Rewatch"}
-                      </button>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => logRewatch(movie.id)}
+                          disabled={busyMovieId === movie.id}
+                          className="flex-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-indigo-600 hover:text-white disabled:opacity-50"
+                        >
+                          {busyMovieId === movie.id ? "Logging..." : "+ Log Rewatch"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleWatchedMovieWatchlist(movie.id, watchlist_id, movie.title)
+                          }
+                          disabled={watchlistBusyId === movie.id}
+                          title={watchlist_id ? "Remove from watchlist" : "Add to watchlist"}
+                          className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+                            watchlist_id
+                              ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
+                              : "border-slate-700 bg-slate-950 text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300"
+                          }`}
+                        >
+                          <Bookmark
+                            className={`h-3.5 w-3.5 ${watchlist_id ? "fill-cyan-300" : ""}`}
+                          />
+                          <span>{watchlist_id ? "Watchlisted" : "Watchlist"}</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -406,8 +497,10 @@ export default function MoviesPage() {
                   importing={importingId === item.tmdb_id}
                   marking={markingId === item.tmdb_id}
                   watched={watchedDiscoverIds.has(item.tmdb_id)}
+                  watchlistBusy={watchlistBusyId === item.tmdb_id}
                   onImport={importMovieInPlace}
                   onMarkShortcut={markMovieWatchedShortcut}
+                  onToggleWatchlist={toggleDiscoverMovieWatchlist}
                 />
               ))}
             </div>

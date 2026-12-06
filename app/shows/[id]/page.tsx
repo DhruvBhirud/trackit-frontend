@@ -3,8 +3,9 @@
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Check, CheckCheck, Layers, ListChecks, RotateCcw } from "lucide-react";
+import { Bookmark, Check, CheckCheck, Layers, ListChecks, RotateCcw, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
 import { RatingBar } from "@/components/RatingBar";
 import { WhereToWatch } from "@/components/WhereToWatch";
@@ -25,6 +26,10 @@ interface CatchUpTarget {
   previousSeasonsCount: number;
 }
 
+type UnwatchTarget =
+  | { kind: "season"; seasonId: number; label: string }
+  | { kind: "show"; showName: string };
+
 export default function ShowDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -39,6 +44,7 @@ export default function ShowDetailPage() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [catchUpTarget, setCatchUpTarget] = useState<CatchUpTarget | null>(null);
+  const [unwatchTarget, setUnwatchTarget] = useState<UnwatchTarget | null>(null);
 
   const refreshProgress = useCallback(async () => {
     if (!user) return;
@@ -200,6 +206,27 @@ export default function ShowDetailPage() {
     }
   }
 
+  async function executeConfirmedUnwatch() {
+    if (!unwatchTarget) return;
+    setActionError(null);
+    setBusy(true);
+    try {
+      const endpoint =
+        unwatchTarget.kind === "season"
+          ? `/api/proxy/tracking/seasons/${unwatchTarget.seasonId}/watch`
+          : `/api/proxy/tracking/shows/${showId}/watch`;
+      await apiFetch(endpoint, { method: "DELETE" });
+      await refreshProgress();
+      setUnwatchTarget(null);
+    } catch (err) {
+      setActionError(
+        err instanceof ApiError ? err.message : "Failed to remove watch history"
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function toggleWatchlist() {
     if (!show) return;
     setActionError(null);
@@ -254,6 +281,7 @@ export default function ShowDetailPage() {
     (ep) => getEpisodePlays(ep.id) === 0
   ).length;
   const seasonHasAnyWatched = eligibleSeasonEps.some((ep) => getEpisodePlays(ep.id) > 0);
+  const seasonAnyWatched = seasonEpisodes.some((ep) => getEpisodePlays(ep.id) > 0);
   const seasonAllWatched = eligibleSeasonEps.length > 0 && seasonUnwatchedCount === 0;
   const minSeasonPlays = seasonAllWatched
     ? Math.min(...eligibleSeasonEps.map((ep) => getEpisodePlays(ep.id)))
@@ -332,6 +360,19 @@ export default function ShowDetailPage() {
                   <Bookmark className="h-3.5 w-3.5 text-cyan-400" />
                   {progress?.watchlist_id ? "Remove from Watchlist" : "Add to Watchlist"}
                 </button>
+                {watchedEpisodeIds.size > 0 && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      setUnwatchTarget({ kind: "show", showName: show.name })
+                    }
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-950/30 px-3.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-900/40 disabled:opacity-50 sm:w-auto"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+                    Unwatch All Seasons
+                  </button>
+                )}
                 <RatingBar
                   itemType="show"
                   itemId={show.id}
@@ -404,6 +445,25 @@ export default function ShowDetailPage() {
                   Rewatch Season
                 </button>
               ) : null}
+
+              {seasonAnyWatched && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setUnwatchTarget({
+                      kind: "season",
+                      seasonId: currentSeason.id,
+                      label:
+                        currentSeason.name || `Season ${currentSeason.tmdb_season_number}`,
+                    })
+                  }
+                  disabled={busy}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-950/30 px-3.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-900/40 disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+                  Unwatch Season
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -582,6 +642,29 @@ export default function ShowDetailPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(unwatchTarget)}
+        title={
+          unwatchTarget?.kind === "season"
+            ? `Unwatch ${unwatchTarget.label}?`
+            : "Unwatch all episodes across all seasons?"
+        }
+        description={
+          unwatchTarget?.kind === "season"
+            ? `This will remove all watch history entries for episodes in ${unwatchTarget.label}.`
+            : `This will remove all watch history entries across every season of ${unwatchTarget?.kind === "show" ? unwatchTarget.showName : "this show"}.`
+        }
+        confirmLabel={
+          unwatchTarget?.kind === "season" ? "Unwatch Season" : "Unwatch All Seasons"
+        }
+        confirmTone="danger"
+        loading={busy}
+        onConfirm={executeConfirmedUnwatch}
+        onCancel={() => {
+          if (!busy) setUnwatchTarget(null);
+        }}
+      />
     </div>
   );
 }
