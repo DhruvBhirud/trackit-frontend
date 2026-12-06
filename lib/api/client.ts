@@ -6,7 +6,10 @@ export type Show = components["schemas"]["ShowOut"];
 export type ShowDetail = components["schemas"]["ShowDetailOut"];
 export type Season = components["schemas"]["SeasonOut"];
 export type Episode = components["schemas"]["EpisodeOut"];
-export type ShowProgress = components["schemas"]["ShowProgressOut"];
+export type ShowProgress = components["schemas"]["ShowProgressOut"] & {
+  rating?: number | null;
+  watchlist_id?: number | null;
+};
 export type MyShowItem = components["schemas"]["MyShowItemOut"];
 export type MyMovieItem = components["schemas"]["MyMovieItemOut"];
 export type WatchlistItem = components["schemas"]["WatchlistItemOut"];

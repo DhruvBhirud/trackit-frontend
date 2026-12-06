@@ -33,10 +33,12 @@ interface WhereToWatchProps {
 }
 
 export function WhereToWatch({ mediaType, localId }: WhereToWatchProps) {
-  const [region, setRegion] = useState<string>(detectInitialRegion);
+  const [regionOverride, setRegionOverride] = useState<string | null>(null);
   const [data, setData] = useState<WatchProviders | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<boolean>(false);
+
+  const region = regionOverride ?? data?.region ?? "US";
 
   const regionNames = useMemo(() => {
     try {
@@ -53,10 +55,11 @@ export function WhereToWatch({ mediaType, localId }: WhereToWatchProps) {
 
   useEffect(() => {
     let active = true;
+    const targetRegion = regionOverride ?? detectInitialRegion();
     const path =
       mediaType === "movie"
-        ? `/api/proxy/catalog/movies/${localId}/watch-providers?region=${encodeURIComponent(region)}`
-        : `/api/proxy/catalog/shows/${localId}/watch-providers?region=${encodeURIComponent(region)}`;
+        ? `/api/proxy/catalog/movies/${localId}/watch-providers?region=${encodeURIComponent(targetRegion)}`
+        : `/api/proxy/catalog/shows/${localId}/watch-providers?region=${encodeURIComponent(targetRegion)}`;
 
     apiFetch<WatchProviders>(path)
       .then((res) => {
@@ -75,12 +78,12 @@ export function WhereToWatch({ mediaType, localId }: WhereToWatchProps) {
     return () => {
       active = false;
     };
-  }, [mediaType, localId, region]);
+  }, [mediaType, localId, regionOverride]);
 
   function handleRegionChange(nextRegion: string) {
     const code = nextRegion.toUpperCase();
     setLoading(true);
-    setRegion(code);
+    setRegionOverride(code);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(REGION_STORAGE_KEY, code);
     }

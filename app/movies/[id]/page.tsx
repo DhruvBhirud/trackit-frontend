@@ -3,10 +3,11 @@
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Check, Star } from "lucide-react";
+import { Bookmark, Check } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { RatingBar } from "@/components/RatingBar";
 import { WhereToWatch } from "@/components/WhereToWatch";
-import { apiFetch, Movie, tmdbImageUrl } from "@/lib/api/client";
+import { apiFetch, ApiError, Movie, tmdbImageUrl } from "@/lib/api/client";
 
 interface MovieUserStatus {
   watched: boolean;
@@ -23,6 +24,8 @@ export default function MovieDetailPage() {
   const [movie, setMovie] = useState<Movie | null>(null);
   const [status, setStatus] = useState<MovieUserStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -44,32 +47,39 @@ export default function MovieDetailPage() {
   }, [load]);
 
   async function logWatch() {
-    await apiFetch(`/api/proxy/tracking/movies/${movieId}/watch`, { method: "POST" });
-    await load();
+    setActionError(null);
+    setActionBusy(true);
+    try {
+      await apiFetch(`/api/proxy/tracking/movies/${movieId}/watch`, { method: "POST" });
+      await load();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Failed to log watch");
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   async function toggleWatchlist() {
     if (!movie) return;
-    if (status?.watchlist_id) {
-      await apiFetch(`/api/proxy/tracking/watchlist/${status.watchlist_id}`, {
-        method: "DELETE",
-      });
-    } else {
-      await apiFetch("/api/proxy/tracking/watchlist", {
-        method: "POST",
-        body: JSON.stringify({ item_type: "movie", item_id: movie.id }),
-      });
+    setActionError(null);
+    setActionBusy(true);
+    try {
+      if (status?.watchlist_id) {
+        await apiFetch(`/api/proxy/tracking/watchlist/${status.watchlist_id}`, {
+          method: "DELETE",
+        });
+      } else {
+        await apiFetch("/api/proxy/tracking/watchlist", {
+          method: "POST",
+          body: JSON.stringify({ item_type: "movie", item_id: movie.id }),
+        });
+      }
+      await load();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Failed to update watchlist");
+    } finally {
+      setActionBusy(false);
     }
-    await load();
-  }
-
-  async function rateMovie(rating: number) {
-    if (!movie) return;
-    await apiFetch("/api/proxy/tracking/ratings", {
-      method: "POST",
-      body: JSON.stringify({ item_type: "movie", item_id: movie.id, rating }),
-    });
-    await load();
   }
 
   if (loading) {
@@ -115,10 +125,18 @@ export default function MovieDetailPage() {
 
           {user && (
             <div className="space-y-4">
+              {actionError && (
+                <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                  {actionError}
+                </p>
+              )}
+
               <div className="flex flex-wrap items-center gap-3">
                 <button
+                  type="button"
+                  disabled={actionBusy}
                   onClick={logWatch}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 sm:w-auto sm:py-2"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50 sm:w-auto sm:py-2"
                 >
                   <Check className="h-4 w-4" />
                   {status && status.plays > 0
@@ -127,35 +145,28 @@ export default function MovieDetailPage() {
                 </button>
 
                 <button
+                  type="button"
+                  disabled={actionBusy}
                   onClick={toggleWatchlist}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 sm:w-auto sm:py-2"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50 sm:w-auto sm:py-2"
                 >
                   <Bookmark className="h-4 w-4 text-cyan-400" />
                   {status?.watchlist_id ? "Remove from Watchlist" : "Add to Watchlist"}
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 sm:justify-start sm:py-1.5">
-                <div className="flex items-center">
-                  <Star className="mr-1 h-3.5 w-3.5 shrink-0 text-amber-400" />
-                  <span className="mr-2 text-xs text-slate-400">Rate:</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
-                    <button
-                      key={num}
-                      onClick={() => rateMovie(num)}
-                      className={`min-w-[24px] rounded px-1.5 py-1 text-center text-xs font-medium transition sm:px-2 sm:py-0.5 ${
-                        status?.rating === num
-                          ? "bg-amber-500 text-slate-950"
-                          : "text-slate-300 hover:bg-amber-500/20 hover:text-amber-300"
-                      }`}
-                    >
-                      {num}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <RatingBar
+                itemType="movie"
+                itemId={movie.id}
+                currentRating={status?.rating}
+                onUpdated={(nextRating) => {
+                  setStatus((prev) =>
+                    prev
+                      ? { ...prev, rating: nextRating }
+                      : { watched: false, plays: 0, watchlist_id: null, rating: nextRating }
+                  );
+                }}
+              />
             </div>
           )}
         </div>
