@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Lock } from "lucide-react";
+import { Lock, UserX } from "lucide-react";
 import { CommunityUserSummary } from "@/lib/api/client";
 import { FollowButton } from "./FollowButton";
 
@@ -13,6 +13,7 @@ interface UserFollowCardProps {
   onToggleFollow: (profile: CommunityUserSummary) => void;
   onAcceptRequest?: (username: string) => void;
   onDeclineRequest?: (username: string) => void;
+  onRemoveFollower?: (profile: CommunityUserSummary) => void;
 }
 
 export function UserFollowCard({
@@ -23,6 +24,7 @@ export function UserFollowCard({
   onToggleFollow,
   onAcceptRequest,
   onDeclineRequest,
+  onRemoveFollower,
 }: UserFollowCardProps) {
   const label = profile.display_name || profile.username;
   const initials = label.slice(0, 2).toUpperCase();
@@ -62,16 +64,32 @@ export function UserFollowCard({
           <span className="shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300">
             You
           </span>
-        ) : canFollow ? (
-          <FollowButton
-            isFollowing={profile.is_following}
-            followRequested={profile.follow_requested}
-            followsYou={profile.follows_you}
-            busy={busy}
-            compact
-            onClick={() => onToggleFollow(profile)}
-          />
-        ) : null}
+        ) : (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {canFollow && (
+              <FollowButton
+                isFollowing={profile.is_following}
+                followRequested={profile.follow_requested}
+                followsYou={profile.follows_you}
+                busy={busy}
+                compact
+                onClick={() => onToggleFollow(profile)}
+              />
+            )}
+            {onRemoveFollower && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onRemoveFollower(profile)}
+                title="Remove follower"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300 disabled:opacity-50"
+              >
+                <UserX className="h-3.5 w-3.5" />
+                <span className="sr-only sm:not-sr-only">Remove</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {profile.incoming_request_pending && onAcceptRequest && onDeclineRequest && (

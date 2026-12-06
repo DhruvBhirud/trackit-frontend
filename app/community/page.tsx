@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FollowButton } from "@/components/FollowButton";
 import { Pagination } from "@/components/Pagination";
 import { UserFollowCard } from "@/components/UserFollowCard";
@@ -29,6 +30,7 @@ import {
   FollowStatus,
   NotificationPage,
   PaginatedResponse,
+  RemoveFollowerResponse,
   tmdbImageUrl,
   UnreadCounts,
 } from "@/lib/api/client";
@@ -89,6 +91,9 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
 
   const [followBusyUsername, setFollowBusyUsername] = useState<string | null>(null);
+  const [confirmRemoveFollower, setConfirmRemoveFollower] =
+    useState<CommunityUserSummary | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const effectiveTab = !userInitiatedTab && user ? "feed" : tab;
@@ -316,6 +321,30 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
     setUnreadCount(counts.unread_count);
     setPendingRequestsCount(counts.pending_requests_count);
     setNotifs((prev) => prev.map((n) => ({ ...n, is_read: true })));
+  }
+
+  async function executeRemoveFollower() {
+    if (!confirmRemoveFollower) return;
+    const target = confirmRemoveFollower;
+    setError(null);
+    setRemoveBusy(true);
+    try {
+      await apiFetch<RemoveFollowerResponse>(
+        `/api/proxy/community/followers/${encodeURIComponent(target.username)}`,
+        { method: "DELETE" }
+      );
+      setUsersData((prev) => ({
+        ...prev,
+        total: Math.max(0, prev.total - 1),
+        items: prev.items.filter((item) => item.username !== target.username),
+      }));
+      setConfirmRemoveFollower(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to remove follower");
+      setConfirmRemoveFollower(null);
+    } finally {
+      setRemoveBusy(false);
+    }
   }
 
   const badgeTotal = Math.max(unreadCount, pendingRequestsCount);
@@ -726,6 +755,11 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                     onToggleFollow={toggleFollow}
                     onAcceptRequest={acceptRequest}
                     onDeclineRequest={declineRequest}
+                    onRemoveFollower={
+                      peopleFilter === "followers"
+                        ? (p) => setConfirmRemoveFollower(p)
+                        : undefined
+                    }
                   />
                 ))}
               </div>
@@ -744,6 +778,21 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmRemoveFollower !== null}
+        title="Remove follower?"
+        description={
+          confirmRemoveFollower
+            ? `@${confirmRemoveFollower.username} will be removed from your followers and will no longer see your private library or activity.`
+            : ""
+        }
+        confirmLabel="Remove Follower"
+        confirmTone="danger"
+        loading={removeBusy}
+        onConfirm={executeRemoveFollower}
+        onCancel={() => setConfirmRemoveFollower(null)}
+      />
     </div>
   );
 }

@@ -88,6 +88,13 @@ export interface UnreadCounts {
   pending_requests_count: number;
 }
 
+export interface RemoveFollowerResponse {
+  username: string;
+  removed: boolean;
+  followers_count: number;
+  following_count: number;
+}
+
 export interface PublicUserShow {
   show: Show;
   episodes_watched: number;

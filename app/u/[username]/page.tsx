@@ -16,9 +16,11 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  UserX,
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FollowButton } from "@/components/FollowButton";
 import { Pagination } from "@/components/Pagination";
 import { UserFollowCard } from "@/components/UserFollowCard";
@@ -30,6 +32,7 @@ import {
   PaginatedResponse,
   PublicUserMovie,
   PublicUserShow,
+  RemoveFollowerResponse,
   tmdbImageUrl,
   User,
   WatchlistItem,
@@ -100,6 +103,9 @@ export default function UserProfilePage() {
   );
   const [loadingFollowing, setLoadingFollowing] = useState(false);
   const [cardBusyUsername, setCardBusyUsername] = useState<string | null>(null);
+  const [confirmRemoveFollower, setConfirmRemoveFollower] =
+    useState<CommunityUserSummary | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -345,6 +351,43 @@ export default function UserProfilePage() {
     }
   }
 
+  async function executeRemoveFollower() {
+    if (!confirmRemoveFollower || !profile) return;
+    const target = confirmRemoveFollower;
+    setError(null);
+    setRemoveBusy(true);
+    try {
+      const res = await apiFetch<RemoveFollowerResponse>(
+        `/api/proxy/community/followers/${encodeURIComponent(target.username)}`,
+        { method: "DELETE" }
+      );
+      if (target.username === profile.username) {
+        setProfile((prev) => (prev ? { ...prev, follows_you: false } : prev));
+      } else if (isSelf) {
+        setProfile((prev) =>
+          prev
+            ? {
+                ...prev,
+                followers_count: res.followers_count,
+                following_count: res.following_count,
+              }
+            : prev
+        );
+      }
+      setFollowersData((prev) => ({
+        ...prev,
+        total: Math.max(0, prev.total - 1),
+        items: prev.items.filter((m) => m.username !== target.username),
+      }));
+      setConfirmRemoveFollower(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to remove follower");
+      setConfirmRemoveFollower(null);
+    } finally {
+      setRemoveBusy(false);
+    }
+  }
+
   function submitShowSearch(e: FormEvent) {
     e.preventDefault();
     setLoadingShows(true);
@@ -446,14 +489,27 @@ export default function UserProfilePage() {
                 </Link>
               </>
             ) : viewer ? (
-              <FollowButton
-                isFollowing={profile.is_following}
-                followRequested={profile.follow_requested}
-                followsYou={profile.follows_you}
-                busy={followBusy}
-                fullWidthOnMobile
-                onClick={toggleProfileFollow}
-              />
+              <>
+                <FollowButton
+                  isFollowing={profile.is_following}
+                  followRequested={profile.follow_requested}
+                  followsYou={profile.follows_you}
+                  busy={followBusy}
+                  fullWidthOnMobile
+                  onClick={toggleProfileFollow}
+                />
+                {profile.follows_you && (
+                  <button
+                    type="button"
+                    disabled={followBusy || removeBusy}
+                    onClick={() => setConfirmRemoveFollower(profile)}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300 disabled:opacity-50 sm:w-auto"
+                  >
+                    <UserX className="h-3.5 w-3.5" />
+                    Remove Follower
+                  </button>
+                )}
+              </>
             ) : (
               <Link
                 href={`/login?next=/u/${encodeURIComponent(profile.username)}`}
@@ -949,6 +1005,9 @@ export default function UserProfilePage() {
                         canFollow={Boolean(viewer)}
                         busy={cardBusyUsername === member.username}
                         onToggleFollow={toggleCardFollow}
+                        onRemoveFollower={
+                          isSelf ? (m) => setConfirmRemoveFollower(m) : undefined
+                        }
                       />
                     ))}
                   </div>
@@ -987,6 +1046,9 @@ export default function UserProfilePage() {
                         canFollow={Boolean(viewer)}
                         busy={cardBusyUsername === member.username}
                         onToggleFollow={toggleCardFollow}
+                        onRemoveFollower={
+                          isSelf ? (m) => setConfirmRemoveFollower(m) : undefined
+                        }
                       />
                     ))}
                   </div>
@@ -1006,6 +1068,21 @@ export default function UserProfilePage() {
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={confirmRemoveFollower !== null}
+        title="Remove follower?"
+        description={
+          confirmRemoveFollower
+            ? `@${confirmRemoveFollower.username} will be removed from your followers and will no longer see your private library or activity.`
+            : ""
+        }
+        confirmLabel="Remove Follower"
+        confirmTone="danger"
+        loading={removeBusy}
+        onConfirm={executeRemoveFollower}
+        onCancel={() => setConfirmRemoveFollower(null)}
+      />
     </div>
   );
 }
