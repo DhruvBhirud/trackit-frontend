@@ -172,7 +172,7 @@ export default function MovieDetailPage() {
         </div>
       </div>
 
-      <WhereToWatch mediaType="movie" localId={movie.id} />
+      <WhereToWatch mediaType="movie" localId={movie.id} title={movie.title} />
     </div>
   );
 }

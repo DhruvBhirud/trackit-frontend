@@ -27,12 +27,50 @@ function detectInitialRegion(): string {
   return "US";
 }
 
+const PROVIDER_SEARCH_RULES: [RegExp, (q: string) => string][] = [
+  [/\bnetflix\b/, (q) => `https://www.netflix.com/search?q=${q}`],
+  [/hotstar/, (q) => `https://www.hotstar.com/in/explore?search_query=${q}`],
+  [/jiocinema/, (q) => `https://www.jiocinema.com/search/${q}`],
+  [/prime video|amazon video|amazon prime/, (q) => `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${q}`],
+  [/apple tv/, (q) => `https://tv.apple.com/search?term=${q}`],
+  [/\bdisney/, (q) => `https://www.disneyplus.com/search?q=${q}`],
+  [/^(?:hbo )?max(?:\b|\s)/, (q) => `https://play.max.com/search?q=${q}`],
+  [/\bhulu\b/, (q) => `https://www.hulu.com/search?q=${q}`],
+  [/\bparamount/, () => "https://www.paramountplus.com/search/"],
+  [/\bpeacock\b/, (q) => `https://www.peacocktv.com/search?q=${q}`],
+  [/\bcrunchyroll\b/, (q) => `https://www.crunchyroll.com/search?q=${q}`],
+  [/google play/, (q) => `https://play.google.com/store/search?q=${q}&c=movies`],
+  [/\byoutube\b/, (q) => `https://www.youtube.com/results?search_query=${q}`],
+  [/sony\s?liv/, (q) => `https://www.sonyliv.com/search?q=${q}`],
+  [/\bzee5\b/, (q) => `https://www.zee5.com/search?q=${q}`],
+  [/\bmubi\b/, (q) => `https://mubi.com/en/search?query=${q}`],
+  [/\btubi\b/, (q) => `https://tubitv.com/search/${q}`],
+];
+
+function resolveProviderUrl(
+  providerName: string,
+  title: string,
+  fallbackLink: string | null
+): string | null {
+  const normalized = providerName.trim().toLowerCase();
+  const encodedTitle = encodeURIComponent(title.trim());
+  if (encodedTitle) {
+    for (const [pattern, buildUrl] of PROVIDER_SEARCH_RULES) {
+      if (pattern.test(normalized)) {
+        return buildUrl(encodedTitle);
+      }
+    }
+  }
+  return fallbackLink;
+}
+
 interface WhereToWatchProps {
   mediaType: "movie" | "tv";
   localId: number;
+  title: string;
 }
 
-export function WhereToWatch({ mediaType, localId }: WhereToWatchProps) {
+export function WhereToWatch({ mediaType, localId, title }: WhereToWatchProps) {
   const [regionOverride, setRegionOverride] = useState<string | null>(null);
   const [data, setData] = useState<WatchProviders | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -179,11 +217,13 @@ export function WhereToWatch({ mediaType, localId }: WhereToWatchProps) {
                 <div className="flex flex-wrap gap-2">
                   {bucket.items.map((provider) => {
                     const logo = tmdbImageUrl(provider.logo_path, "w92");
-                    return (
-                      <div
-                        key={`${bucket.key}-${provider.provider_id}`}
-                        className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/80 px-2.5 py-1.5"
-                      >
+                    const href = resolveProviderUrl(
+                      provider.provider_name,
+                      title,
+                      data?.link ?? null
+                    );
+                    const content = (
+                      <>
                         {logo ? (
                           <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-lg bg-slate-800">
                             <Image
@@ -198,6 +238,29 @@ export function WhereToWatch({ mediaType, localId }: WhereToWatchProps) {
                         <span className="text-xs font-medium text-slate-200">
                           {provider.provider_name}
                         </span>
+                        {href ? (
+                          <ExternalLink className="h-3 w-3 shrink-0 text-slate-400 transition group-hover:text-indigo-300" />
+                        ) : null}
+                      </>
+                    );
+
+                    return href ? (
+                      <a
+                        key={`${bucket.key}-${provider.provider_id}`}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Open ${title} on ${provider.provider_name}`}
+                        className="group flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/80 px-2.5 py-1.5 transition hover:border-indigo-500/50 hover:bg-slate-800/80"
+                      >
+                        {content}
+                      </a>
+                    ) : (
+                      <div
+                        key={`${bucket.key}-${provider.provider_id}`}
+                        className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/80 px-2.5 py-1.5"
+                      >
+                        {content}
                       </div>
                     );
                   })}

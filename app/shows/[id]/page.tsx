@@ -212,7 +212,7 @@ export default function ShowDetailPage() {
         </div>
       </div>
 
-      <WhereToWatch mediaType="tv" localId={show.id} />
+      <WhereToWatch mediaType="tv" localId={show.id} title={show.name} />
 
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
