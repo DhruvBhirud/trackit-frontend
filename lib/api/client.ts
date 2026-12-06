@@ -16,6 +16,16 @@ export type UserStats = components["schemas"]["UserStatsOut"];
 export type OAuthClient = components["schemas"]["OAuthClientOut"];
 export type OAuthClientCreated = components["schemas"]["OAuthClientCreatedOut"];
 
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+  has_next: boolean;
+  has_prev: boolean;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {

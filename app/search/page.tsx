@@ -4,65 +4,111 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { Download, Film, Flame, Search as SearchIcon, Tv, X } from "lucide-react";
-import { apiFetch, ApiError, SearchResult, tmdbImageUrl } from "@/lib/api/client";
+import { Pagination } from "@/components/Pagination";
+import {
+  apiFetch,
+  ApiError,
+  PaginatedResponse,
+  SearchResult,
+  tmdbImageUrl,
+} from "@/lib/api/client";
+
+const SECTION_LIMIT = 9;
+
+function emptyPage(): PaginatedResponse<SearchResult> {
+  return {
+    items: [],
+    total: 0,
+    page: 1,
+    limit: SECTION_LIMIT,
+    pages: 0,
+    has_next: false,
+    has_prev: false,
+  };
+}
 
 export default function SearchPage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [activeQuery, setActiveQuery] = useState<string | null>(null);
   const [mediaType, setMediaType] = useState<"multi" | "tv" | "movie">("multi");
   const [category, setCategory] = useState<"trending" | "popular">("trending");
-  const [results, setResults] = useState<SearchResult[] | null>(null);
-  const [discoverItems, setDiscoverItems] = useState<SearchResult[]>([]);
-  const [loadingSearch, setLoadingSearch] = useState(false);
-  const [loadingDiscover, setLoadingDiscover] = useState(true);
+
+  const [tvPage, setTvPage] = useState(1);
+  const [moviePage, setMoviePage] = useState(1);
+  const [tvData, setTvData] = useState<PaginatedResponse<SearchResult>>(emptyPage);
+  const [movieData, setMovieData] = useState<PaginatedResponse<SearchResult>>(emptyPage);
+  const [loadingTv, setLoadingTv] = useState(true);
+  const [loadingMovie, setLoadingMovie] = useState(true);
+
   const [importingKey, setImportingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const discoverMediaType = mediaType === "multi" ? "all" : mediaType;
+  const showTvSection = mediaType !== "movie";
+  const showMoviesSection = mediaType !== "tv";
+  const isSearchMode = activeQuery !== null;
 
   useEffect(() => {
+    if (!showTvSection) return;
     let active = true;
-    apiFetch<SearchResult[]>(
-      `/api/proxy/catalog/discover?media_type=${discoverMediaType}&category=${category}`
-    )
+    const url = activeQuery
+      ? `/api/proxy/catalog/search?q=${encodeURIComponent(activeQuery)}&media_type=tv&page=${tvPage}&limit=${SECTION_LIMIT}`
+      : `/api/proxy/catalog/discover?media_type=tv&category=${category}&page=${tvPage}&limit=${SECTION_LIMIT}`;
+    apiFetch<PaginatedResponse<SearchResult>>(url)
       .then((data) => {
-        if (active) setDiscoverItems(data);
+        if (active) setTvData(data);
       })
       .catch(() => {
-        if (active) setDiscoverItems([]);
+        if (active) setTvData(emptyPage());
       })
       .finally(() => {
-        if (active) setLoadingDiscover(false);
+        if (active) setLoadingTv(false);
       });
     return () => {
       active = false;
     };
-  }, [discoverMediaType, category]);
+  }, [showTvSection, activeQuery, category, tvPage]);
 
-  async function onSearch(e: FormEvent) {
+  useEffect(() => {
+    if (!showMoviesSection) return;
+    let active = true;
+    const url = activeQuery
+      ? `/api/proxy/catalog/search?q=${encodeURIComponent(activeQuery)}&media_type=movie&page=${moviePage}&limit=${SECTION_LIMIT}`
+      : `/api/proxy/catalog/discover?media_type=movie&category=${category}&page=${moviePage}&limit=${SECTION_LIMIT}`;
+    apiFetch<PaginatedResponse<SearchResult>>(url)
+      .then((data) => {
+        if (active) setMovieData(data);
+      })
+      .catch(() => {
+        if (active) setMovieData(emptyPage());
+      })
+      .finally(() => {
+        if (active) setLoadingMovie(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [showMoviesSection, activeQuery, category, moviePage]);
+
+  function onSearch(e: FormEvent) {
     e.preventDefault();
-    if (!query.trim()) {
-      setResults(null);
-      return;
-    }
-    setLoadingSearch(true);
+    const trimmed = query.trim();
     setError(null);
-    try {
-      const data = await apiFetch<SearchResult[]>(
-        `/api/proxy/catalog/search?q=${encodeURIComponent(query.trim())}&media_type=${mediaType}`
-      );
-      setResults(data);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Search failed");
-    } finally {
-      setLoadingSearch(false);
-    }
+    setTvPage(1);
+    setMoviePage(1);
+    if (showTvSection) setLoadingTv(true);
+    if (showMoviesSection) setLoadingMovie(true);
+    setActiveQuery(trimmed || null);
   }
 
   function clearSearch() {
     setQuery("");
-    setResults(null);
     setError(null);
+    setTvPage(1);
+    setMoviePage(1);
+    if (showTvSection) setLoadingTv(true);
+    if (showMoviesSection) setLoadingMovie(true);
+    setActiveQuery(null);
   }
 
   async function openOrImport(item: SearchResult) {
@@ -97,12 +143,6 @@ export default function SearchPage() {
     }
   }
 
-  const displayedItems = results ?? discoverItems;
-  const isSearchMode = results !== null;
-  const tvShows = displayedItems.filter((item) => item.media_type === "tv");
-  const movies = displayedItems.filter((item) => item.media_type === "movie");
-  const showTvSection = mediaType !== "movie";
-  const showMoviesSection = mediaType !== "tv";
   const categoryLabel = category === "trending" ? "Trending" : "Popular";
 
   function renderCard(item: SearchResult) {
@@ -190,8 +230,12 @@ export default function SearchPage() {
         <select
           value={mediaType}
           onChange={(e) => {
-            setLoadingDiscover(true);
-            setMediaType(e.target.value as "multi" | "tv" | "movie");
+            const nextType = e.target.value as "multi" | "tv" | "movie";
+            setTvPage(1);
+            setMoviePage(1);
+            if (nextType !== "movie") setLoadingTv(true);
+            if (nextType !== "tv") setLoadingMovie(true);
+            setMediaType(nextType);
           }}
           className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white outline-none focus:border-indigo-500"
         >
@@ -201,10 +245,9 @@ export default function SearchPage() {
         </select>
         <button
           type="submit"
-          disabled={loadingSearch}
-          className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+          className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
         >
-          {loadingSearch ? "Searching..." : "Search"}
+          Search
         </button>
       </form>
 
@@ -219,7 +262,7 @@ export default function SearchPage() {
           <Flame className="h-5 w-5 text-amber-400" />
           <span className="text-sm font-medium text-slate-300">
             {isSearchMode
-              ? `Search results (${displayedItems.length})`
+              ? `Search results for "${activeQuery}"`
               : `Showing ${category.toLowerCase()} titles`}
           </span>
         </div>
@@ -237,7 +280,10 @@ export default function SearchPage() {
               <button
                 key={cat}
                 onClick={() => {
-                  setLoadingDiscover(true);
+                  setTvPage(1);
+                  setMoviePage(1);
+                  if (showTvSection) setLoadingTv(true);
+                  if (showMoviesSection) setLoadingMovie(true);
                   setCategory(cat);
                 }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition ${
@@ -253,57 +299,81 @@ export default function SearchPage() {
         )}
       </div>
 
-      {!isSearchMode && loadingDiscover ? (
-        <div className="text-sm text-slate-400">Loading {category} titles...</div>
-      ) : displayedItems.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
-          No titles found.
-        </div>
-      ) : (
-        <div className="space-y-10">
-          {showTvSection && (
-            <section className="space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <Tv className="h-5 w-5 text-indigo-400" />
-                  <h2 className="text-lg font-semibold text-white">
-                    {isSearchMode ? "TV Shows" : `${categoryLabel} TV Shows`}
-                  </h2>
-                </div>
-                <span className="text-xs text-slate-400">{tvShows.length} titles</span>
+      <div className="space-y-10">
+        {showTvSection && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+              <div className="flex items-center gap-2">
+                <Tv className="h-5 w-5 text-indigo-400" />
+                <h2 className="text-lg font-semibold text-white">
+                  {isSearchMode ? "TV Shows" : `${categoryLabel} TV Shows`}
+                </h2>
               </div>
-              {tvShows.length === 0 ? (
-                <p className="text-sm text-slate-400">No TV shows found.</p>
-              ) : (
+              <span className="text-xs text-slate-400">
+                {tvData.total.toLocaleString()} titles
+              </span>
+            </div>
+            {loadingTv ? (
+              <div className="text-sm text-slate-400">Loading TV shows...</div>
+            ) : tvData.items.length === 0 ? (
+              <p className="text-sm text-slate-400">No TV shows found.</p>
+            ) : (
+              <>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {tvShows.map(renderCard)}
+                  {tvData.items.map(renderCard)}
                 </div>
-              )}
-            </section>
-          )}
+                <Pagination
+                  page={tvData.page}
+                  pages={tvData.pages}
+                  total={tvData.total}
+                  limit={tvData.limit}
+                  onPageChange={(p) => {
+                    setLoadingTv(true);
+                    setTvPage(p);
+                  }}
+                />
+              </>
+            )}
+          </section>
+        )}
 
-          {showMoviesSection && (
-            <section className="space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <Film className="h-5 w-5 text-cyan-400" />
-                  <h2 className="text-lg font-semibold text-white">
-                    {isSearchMode ? "Movies" : `${categoryLabel} Movies`}
-                  </h2>
-                </div>
-                <span className="text-xs text-slate-400">{movies.length} titles</span>
+        {showMoviesSection && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+              <div className="flex items-center gap-2">
+                <Film className="h-5 w-5 text-cyan-400" />
+                <h2 className="text-lg font-semibold text-white">
+                  {isSearchMode ? "Movies" : `${categoryLabel} Movies`}
+                </h2>
               </div>
-              {movies.length === 0 ? (
-                <p className="text-sm text-slate-400">No movies found.</p>
-              ) : (
+              <span className="text-xs text-slate-400">
+                {movieData.total.toLocaleString()} titles
+              </span>
+            </div>
+            {loadingMovie ? (
+              <div className="text-sm text-slate-400">Loading movies...</div>
+            ) : movieData.items.length === 0 ? (
+              <p className="text-sm text-slate-400">No movies found.</p>
+            ) : (
+              <>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {movies.map(renderCard)}
+                  {movieData.items.map(renderCard)}
                 </div>
-              )}
-            </section>
-          )}
-        </div>
-      )}
+                <Pagination
+                  page={movieData.page}
+                  pages={movieData.pages}
+                  total={movieData.total}
+                  limit={movieData.limit}
+                  onPageChange={(p) => {
+                    setLoadingMovie(true);
+                    setMoviePage(p);
+                  }}
+                />
+              </>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

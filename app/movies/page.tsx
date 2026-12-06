@@ -3,73 +3,124 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Check, Download, Film, Flame, Plus, Star } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Check, Download, Film, Flame, Plus, Search, Star, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { Pagination } from "@/components/Pagination";
 import {
   apiFetch,
   ApiError,
   MyMovieItem,
+  PaginatedResponse,
   SearchResult,
   tmdbImageUrl,
 } from "@/lib/api/client";
+
+const WATCHED_LIMIT = 12;
+const DISCOVER_LIMIT = 12;
 
 export default function MoviesPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
 
-  const [myMovies, setMyMovies] = useState<MyMovieItem[]>([]);
-  const [discoverMovies, setDiscoverMovies] = useState<SearchResult[]>([]);
-  const [category, setCategory] = useState<"trending" | "popular">("trending");
+  const [myMoviesData, setMyMoviesData] = useState<PaginatedResponse<MyMovieItem>>({
+    items: [],
+    total: 0,
+    page: 1,
+    limit: WATCHED_LIMIT,
+    pages: 0,
+    has_next: false,
+    has_prev: false,
+  });
+  const [watchedPage, setWatchedPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [activeSearch, setActiveSearch] = useState("");
   const [loadingWatched, setLoadingWatched] = useState(true);
+
+  const [discoverData, setDiscoverData] = useState<PaginatedResponse<SearchResult>>({
+    items: [],
+    total: 0,
+    page: 1,
+    limit: DISCOVER_LIMIT,
+    pages: 0,
+    has_next: false,
+    has_prev: false,
+  });
+  const [category, setCategory] = useState<"trending" | "popular">("trending");
+  const [discoverPage, setDiscoverPage] = useState(1);
   const [loadingDiscover, setLoadingDiscover] = useState(true);
+
   const [importingId, setImportingId] = useState<number | null>(null);
   const [busyMovieId, setBusyMovieId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const buildWatchedUrl = useCallback(
+    (p: number) => {
+      const params = new URLSearchParams({
+        page: String(p),
+        limit: String(WATCHED_LIMIT),
+      });
+      if (activeSearch) params.set("q", activeSearch);
+      return `/api/proxy/tracking/my-movies?${params.toString()}`;
+    },
+    [activeSearch]
+  );
+
   useEffect(() => {
     if (authLoading || !user) return;
     let active = true;
-    apiFetch<MyMovieItem[]>("/api/proxy/tracking/my-movies")
+    apiFetch<PaginatedResponse<MyMovieItem>>(buildWatchedUrl(watchedPage))
       .then((data) => {
-        if (active) setMyMovies(data);
+        if (active) setMyMoviesData(data);
       })
-      .catch(() => {
-        if (active) setMyMovies([]);
-      })
+      .catch(() => {})
       .finally(() => {
         if (active) setLoadingWatched(false);
       });
     return () => {
       active = false;
     };
-  }, [authLoading, user]);
+  }, [authLoading, user, buildWatchedUrl, watchedPage]);
 
   useEffect(() => {
     let active = true;
-    apiFetch<SearchResult[]>(
-      `/api/proxy/catalog/discover?media_type=movie&category=${category}`
+    apiFetch<PaginatedResponse<SearchResult>>(
+      `/api/proxy/catalog/discover?media_type=movie&category=${category}&page=${discoverPage}&limit=${DISCOVER_LIMIT}`
     )
       .then((data) => {
-        if (active) setDiscoverMovies(data);
+        if (active) setDiscoverData(data);
       })
-      .catch(() => {
-        if (active) setDiscoverMovies([]);
-      })
+      .catch(() => {})
       .finally(() => {
         if (active) setLoadingDiscover(false);
       });
     return () => {
       active = false;
     };
-  }, [category]);
+  }, [category, discoverPage]);
+
+  function onSearchSubmit(e: FormEvent) {
+    e.preventDefault();
+    setLoadingWatched(true);
+    setWatchedPage(1);
+    setActiveSearch(searchInput.trim());
+  }
+
+  function clearSearch() {
+    setSearchInput("");
+    setLoadingWatched(true);
+    setWatchedPage(1);
+    setActiveSearch("");
+  }
 
   async function logRewatch(movieId: number) {
     setBusyMovieId(movieId);
     try {
       await apiFetch(`/api/proxy/tracking/movies/${movieId}/watch`, { method: "POST" });
-      const updated = await apiFetch<MyMovieItem[]>("/api/proxy/tracking/my-movies");
-      setMyMovies(updated);
+      const updated = await apiFetch<PaginatedResponse<MyMovieItem>>(
+        buildWatchedUrl(watchedPage)
+      );
+      setMyMoviesData(updated);
     } finally {
       setBusyMovieId(null);
     }
@@ -127,9 +178,35 @@ export default function MoviesPage() {
 
       {/* Watched Movies Section */}
       <section className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Film className="h-5 w-5 text-cyan-400" />
-          <h2 className="text-lg font-semibold text-white">Watched Movies</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Film className="h-5 w-5 text-cyan-400" />
+            <h2 className="text-lg font-semibold text-white">
+              Watched Movies{user ? ` (${myMoviesData.total.toLocaleString()})` : ""}
+            </h2>
+          </div>
+
+          {user && (
+            <form onSubmit={onSearchSubmit} className="relative">
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Filter watched movies..."
+                className="w-52 rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-xs text-white outline-none focus:border-indigo-500"
+              />
+              {(searchInput || activeSearch) && (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </form>
+          )}
         </div>
 
         {authLoading ? (
@@ -143,76 +220,89 @@ export default function MoviesPage() {
           </div>
         ) : loadingWatched ? (
           <div className="text-sm text-slate-400">Loading your movies...</div>
-        ) : myMovies.length === 0 ? (
+        ) : myMoviesData.items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
-            You haven&apos;t logged any movies yet. Pick one below or search TMDB to get started.
+            No watched movies matched. Pick one below or search TMDB to get started.
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {myMovies.map(({ movie, plays, rating }) => {
-              const poster = tmdbImageUrl(movie.poster_path, "w342");
-              return (
-                <div
-                  key={movie.id}
-                  className="flex gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
-                >
-                  <Link
-                    href={`/movies/${movie.id}`}
-                    className="relative h-32 w-22 shrink-0 overflow-hidden rounded-xl bg-slate-800"
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {myMoviesData.items.map(({ movie, plays, rating }) => {
+                const poster = tmdbImageUrl(movie.poster_path, "w342");
+                return (
+                  <div
+                    key={movie.id}
+                    className="flex gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
                   >
-                    {poster ? (
-                      <Image
-                        src={poster}
-                        alt={movie.title}
-                        fill
-                        className="object-cover"
-                        sizes="88px"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs text-slate-500">
-                        No poster
-                      </div>
-                    )}
-                  </Link>
-
-                  <div className="flex min-w-0 flex-1 flex-col justify-between">
-                    <div>
-                      <Link
-                        href={`/movies/${movie.id}`}
-                        className="block truncate text-sm font-semibold text-white hover:text-indigo-300"
-                      >
-                        {movie.title}
-                      </Link>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                        {movie.year && <span>{movie.year}</span>}
-                        {movie.runtime && <span>&middot; {movie.runtime}m</span>}
-                      </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">
-                          <Check className="h-3 w-3" />
-                          {plays}x watched
-                        </span>
-                        {rating !== null && rating !== undefined && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300">
-                            <Star className="h-3 w-3" />
-                            {rating}/10
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => logRewatch(movie.id)}
-                      disabled={busyMovieId === movie.id}
-                      className="mt-3 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-indigo-600 hover:text-white disabled:opacity-50"
+                    <Link
+                      href={`/movies/${movie.id}`}
+                      className="relative h-32 w-22 shrink-0 overflow-hidden rounded-xl bg-slate-800"
                     >
-                      {busyMovieId === movie.id ? "Logging..." : "+ Log Rewatch"}
-                    </button>
+                      {poster ? (
+                        <Image
+                          src={poster}
+                          alt={movie.title}
+                          fill
+                          className="object-cover"
+                          sizes="88px"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-xs text-slate-500">
+                          No poster
+                        </div>
+                      )}
+                    </Link>
+
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
+                      <div>
+                        <Link
+                          href={`/movies/${movie.id}`}
+                          className="block truncate text-sm font-semibold text-white hover:text-indigo-300"
+                        >
+                          {movie.title}
+                        </Link>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                          {movie.year && <span>{movie.year}</span>}
+                          {movie.runtime && <span>&middot; {movie.runtime}m</span>}
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">
+                            <Check className="h-3 w-3" />
+                            {plays}x watched
+                          </span>
+                          {rating !== null && rating !== undefined && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300">
+                              <Star className="h-3 w-3" />
+                              {rating}/10
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => logRewatch(movie.id)}
+                        disabled={busyMovieId === movie.id}
+                        className="mt-3 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-indigo-600 hover:text-white disabled:opacity-50"
+                      >
+                        {busyMovieId === movie.id ? "Logging..." : "+ Log Rewatch"}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+
+            <Pagination
+              page={myMoviesData.page}
+              pages={myMoviesData.pages}
+              total={myMoviesData.total}
+              limit={myMoviesData.limit}
+              onPageChange={(p) => {
+                setLoadingWatched(true);
+                setWatchedPage(p);
+              }}
+            />
+          </>
         )}
       </section>
 
@@ -230,6 +320,7 @@ export default function MoviesPage() {
                 key={cat}
                 onClick={() => {
                   setLoadingDiscover(true);
+                  setDiscoverPage(1);
                   setCategory(cat);
                 }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition ${
@@ -246,7 +337,7 @@ export default function MoviesPage() {
 
         {loadingDiscover ? (
           <div className="text-sm text-slate-400">Loading {category} movies...</div>
-        ) : discoverMovies.length === 0 ? (
+        ) : discoverData.items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
             No movies found yet. Try searching on the{" "}
             <Link href="/search" className="text-indigo-400 underline">
@@ -255,59 +346,72 @@ export default function MoviesPage() {
             page.
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {discoverMovies.map((item) => {
-              const poster = tmdbImageUrl(item.poster_path, "w342");
-              return (
-                <div
-                  key={item.tmdb_id}
-                  className="flex gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
-                >
-                  <div className="relative h-32 w-22 shrink-0 overflow-hidden rounded-xl bg-slate-800">
-                    {poster ? (
-                      <Image
-                        src={poster}
-                        alt={item.title}
-                        fill
-                        className="object-cover"
-                        sizes="88px"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs text-slate-500">
-                        No poster
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-semibold text-white">
-                          {item.title}
-                        </span>
-                        {item.year && (
-                          <span className="shrink-0 text-xs text-slate-400">{item.year}</span>
-                        )}
-                      </div>
-                      <p className="mt-1 line-clamp-3 text-xs text-slate-400">{item.overview}</p>
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {discoverData.items.map((item) => {
+                const poster = tmdbImageUrl(item.poster_path, "w342");
+                return (
+                  <div
+                    key={item.tmdb_id}
+                    className="flex gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+                  >
+                    <div className="relative h-32 w-22 shrink-0 overflow-hidden rounded-xl bg-slate-800">
+                      {poster ? (
+                        <Image
+                          src={poster}
+                          alt={item.title}
+                          fill
+                          className="object-cover"
+                          sizes="88px"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-xs text-slate-500">
+                          No poster
+                        </div>
+                      )}
                     </div>
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="truncate text-sm font-semibold text-white">
+                            {item.title}
+                          </span>
+                          {item.year && (
+                            <span className="shrink-0 text-xs text-slate-400">{item.year}</span>
+                          )}
+                        </div>
+                        <p className="mt-1 line-clamp-3 text-xs text-slate-400">{item.overview}</p>
+                      </div>
 
-                    <button
-                      onClick={() => openOrImportMovie(item)}
-                      disabled={importingId === item.tmdb_id}
-                      className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      {importingId === item.tmdb_id
-                        ? "Importing..."
-                        : item.local_id
-                        ? "View Movie"
-                        : "Import & Track"}
-                    </button>
+                      <button
+                        onClick={() => openOrImportMovie(item)}
+                        disabled={importingId === item.tmdb_id}
+                        className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        {importingId === item.tmdb_id
+                          ? "Importing..."
+                          : item.local_id
+                          ? "View Movie"
+                          : "Import & Track"}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+
+            <Pagination
+              page={discoverData.page}
+              pages={discoverData.pages}
+              total={discoverData.total}
+              limit={discoverData.limit}
+              onPageChange={(p) => {
+                setLoadingDiscover(true);
+                setDiscoverPage(p);
+              }}
+            />
+          </>
         )}
       </section>
     </div>

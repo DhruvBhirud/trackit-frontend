@@ -1589,6 +1589,108 @@ export interface components {
             /** Created At */
             created_at: number;
         };
+        /** PaginatedOut[MyMovieItemOut] */
+        PaginatedOut_MyMovieItemOut_: {
+            /** Items */
+            items: components["schemas"]["MyMovieItemOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+            /** Pages */
+            pages: number;
+            /** Has Next */
+            has_next: boolean;
+            /** Has Prev */
+            has_prev: boolean;
+        };
+        /** PaginatedOut[MyShowItemOut] */
+        PaginatedOut_MyShowItemOut_: {
+            /** Items */
+            items: components["schemas"]["MyShowItemOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+            /** Pages */
+            pages: number;
+            /** Has Next */
+            has_next: boolean;
+            /** Has Prev */
+            has_prev: boolean;
+        };
+        /** PaginatedOut[OAuthClientOut] */
+        PaginatedOut_OAuthClientOut_: {
+            /** Items */
+            items: components["schemas"]["OAuthClientOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+            /** Pages */
+            pages: number;
+            /** Has Next */
+            has_next: boolean;
+            /** Has Prev */
+            has_prev: boolean;
+        };
+        /** PaginatedOut[RatingOut] */
+        PaginatedOut_RatingOut_: {
+            /** Items */
+            items: components["schemas"]["RatingOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+            /** Pages */
+            pages: number;
+            /** Has Next */
+            has_next: boolean;
+            /** Has Prev */
+            has_prev: boolean;
+        };
+        /** PaginatedOut[SearchResultItem] */
+        PaginatedOut_SearchResultItem_: {
+            /** Items */
+            items: components["schemas"]["SearchResultItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+            /** Pages */
+            pages: number;
+            /** Has Next */
+            has_next: boolean;
+            /** Has Prev */
+            has_prev: boolean;
+        };
+        /** PaginatedOut[WatchlistItemOut] */
+        PaginatedOut_WatchlistItemOut_: {
+            /** Items */
+            items: components["schemas"]["WatchlistItemOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Limit */
+            limit: number;
+            /** Pages */
+            pages: number;
+            /** Has Next */
+            has_next: boolean;
+            /** Has Prev */
+            has_prev: boolean;
+        };
         /** RatingIn */
         RatingIn: {
             /** Item Type */
@@ -1795,6 +1897,11 @@ export interface components {
             /** Last Watched At */
             last_watched_at: string | null;
             next_episode?: components["schemas"]["EpisodeOut"] | null;
+            /**
+             * Watched Episode Ids
+             * @default []
+             */
+            watched_episode_ids: number[];
         };
         /** SyncEpisodeItem */
         SyncEpisodeItem: {
@@ -2145,7 +2252,10 @@ export interface operations {
     };
     list_oauth_apps_api_v1_auth_oauth_apps_get: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2158,7 +2268,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OAuthClientOut"][];
+                    "application/json": components["schemas"]["PaginatedOut_OAuthClientOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2445,6 +2564,8 @@ export interface operations {
             query: {
                 q: string;
                 media_type?: string;
+                page?: number;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -2458,7 +2579,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SearchResultItem"][];
+                    "application/json": components["schemas"]["PaginatedOut_SearchResultItem_"];
                 };
             };
             /** @description Validation Error */
@@ -2477,6 +2598,8 @@ export interface operations {
             query?: {
                 media_type?: string;
                 category?: string;
+                page?: number;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -2490,7 +2613,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SearchResultItem"][];
+                    "application/json": components["schemas"]["PaginatedOut_SearchResultItem_"];
                 };
             };
             /** @description Validation Error */
@@ -2803,7 +2926,11 @@ export interface operations {
     };
     get_my_movies_api_v1_tracking_my_movies_get: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                q?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2816,7 +2943,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MyMovieItemOut"][];
+                    "application/json": components["schemas"]["PaginatedOut_MyMovieItemOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2885,7 +3021,12 @@ export interface operations {
     };
     get_my_shows_api_v1_tracking_my_shows_get: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: string | null;
+                q?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2898,14 +3039,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MyShowItemOut"][];
+                    "application/json": components["schemas"]["PaginatedOut_MyShowItemOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
     list_watchlist_api_v1_tracking_watchlist_get: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+                item_type?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2918,7 +3072,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WatchlistItemOut"][];
+                    "application/json": components["schemas"]["PaginatedOut_WatchlistItemOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2987,7 +3150,10 @@ export interface operations {
     };
     list_ratings_api_v1_tracking_ratings_get: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3000,7 +3166,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RatingOut"][];
+                    "application/json": components["schemas"]["PaginatedOut_RatingOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3497,6 +3672,8 @@ export interface operations {
         parameters: {
             query?: {
                 extended?: string | null;
+                page?: number;
+                limit?: number;
             };
             header?: {
                 "trakt-api-version"?: string | null;
@@ -3533,6 +3710,8 @@ export interface operations {
         parameters: {
             query?: {
                 extended?: string | null;
+                page?: number;
+                limit?: number;
             };
             header?: {
                 "trakt-api-version"?: string | null;
@@ -4273,6 +4452,8 @@ export interface operations {
         parameters: {
             query?: {
                 extended?: string | null;
+                page?: number;
+                limit?: number;
             };
             header?: {
                 "trakt-api-version"?: string | null;

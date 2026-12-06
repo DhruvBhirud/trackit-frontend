@@ -5,7 +5,10 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Bookmark, Check, CheckCheck, Star } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { Pagination } from "@/components/Pagination";
 import { apiFetch, ShowDetail, ShowProgress, tmdbImageUrl } from "@/lib/api/client";
+
+const EPISODES_PER_PAGE = 24;
 
 export default function ShowDetailPage() {
   const params = useParams<{ id: string }>();
@@ -16,6 +19,7 @@ export default function ShowDetailPage() {
   const [progress, setProgress] = useState<ShowProgress | null>(null);
   const [watchedEpisodeIds, setWatchedEpisodeIds] = useState<Set<number>>(new Set());
   const [activeSeason, setActiveSeason] = useState<number>(1);
+  const [episodePage, setEpisodePage] = useState<number>(1);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -36,6 +40,9 @@ export default function ShowDetailPage() {
           `/api/proxy/tracking/shows/${showId}/progress`
         );
         setProgress(prog);
+        if (prog.watched_episode_ids) {
+          setWatchedEpisodeIds(new Set(prog.watched_episode_ids));
+        }
       }
     } finally {
       setLoading(false);
@@ -54,16 +61,10 @@ export default function ShowDetailPage() {
         await apiFetch(`/api/proxy/tracking/episodes/${episodeId}/watch`, {
           method: "DELETE",
         });
-        setWatchedEpisodeIds((prev) => {
-          const next = new Set(prev);
-          next.delete(episodeId);
-          return next;
-        });
       } else {
         await apiFetch(`/api/proxy/tracking/episodes/${episodeId}/watch`, {
           method: "POST",
         });
-        setWatchedEpisodeIds((prev) => new Set(prev).add(episodeId));
       }
       await load();
     } finally {
@@ -71,15 +72,10 @@ export default function ShowDetailPage() {
     }
   }
 
-  async function markSeasonWatched(seasonId: number, episodeIds: number[]) {
+  async function markSeasonWatched(seasonId: number) {
     setBusy(true);
     try {
       await apiFetch(`/api/proxy/tracking/seasons/${seasonId}/watch`, { method: "POST" });
-      setWatchedEpisodeIds((prev) => {
-        const next = new Set(prev);
-        episodeIds.forEach((id) => next.add(id));
-        return next;
-      });
       await load();
     } finally {
       setBusy(false);
@@ -111,6 +107,13 @@ export default function ShowDetailPage() {
 
   const poster = tmdbImageUrl(show.poster_path, "w500");
   const currentSeason = show.seasons.find((s) => s.tmdb_season_number === activeSeason);
+  const seasonEpisodes = currentSeason?.episodes ?? [];
+  const totalEpPages = Math.ceil(seasonEpisodes.length / EPISODES_PER_PAGE);
+  const safeEpPage = Math.min(episodePage, Math.max(1, totalEpPages));
+  const pagedEpisodes = seasonEpisodes.slice(
+    (safeEpPage - 1) * EPISODES_PER_PAGE,
+    safeEpPage * EPISODES_PER_PAGE
+  );
 
   return (
     <div className="space-y-8">
@@ -197,12 +200,15 @@ export default function ShowDetailPage() {
 
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
             {show.seasons.map((s) => (
               <button
                 key={s.id}
-                onClick={() => setActiveSeason(s.tmdb_season_number)}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                onClick={() => {
+                  setActiveSeason(s.tmdb_season_number);
+                  setEpisodePage(1);
+                }}
+                className={`shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                   activeSeason === s.tmdb_season_number
                     ? "bg-indigo-600 text-white"
                     : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
@@ -215,14 +221,9 @@ export default function ShowDetailPage() {
 
           {user && currentSeason && (
             <button
-              onClick={() =>
-                markSeasonWatched(
-                  currentSeason.id,
-                  currentSeason.episodes.map((e) => e.id)
-                )
-              }
+              onClick={() => markSeasonWatched(currentSeason.id)}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
             >
               <CheckCheck className="h-4 w-4" />
               Mark Season Watched
@@ -231,45 +232,55 @@ export default function ShowDetailPage() {
         </div>
 
         {currentSeason && (
-          <div className="divide-y divide-slate-800 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
-            {currentSeason.episodes.map((ep) => {
-              const watched = watchedEpisodeIds.has(ep.id);
-              return (
-                <div
-                  key={ep.id}
-                  className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-slate-800/40"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white">
-                      <span className="mr-2 font-mono text-indigo-400">
-                        E{String(ep.episode_number).padStart(2, "0")}
-                      </span>
-                      {ep.name}
-                    </p>
-                    <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">
-                      {ep.air_date || "TBA"} {ep.runtime ? `· ${ep.runtime}m` : ""}
-                      {ep.overview ? ` — ${ep.overview}` : ""}
-                    </p>
-                  </div>
+          <>
+            <div className="divide-y divide-slate-800 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
+              {pagedEpisodes.map((ep) => {
+                const watched = watchedEpisodeIds.has(ep.id);
+                return (
+                  <div
+                    key={ep.id}
+                    className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-slate-800/40"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white">
+                        <span className="mr-2 font-mono text-indigo-400">
+                          E{String(ep.episode_number).padStart(2, "0")}
+                        </span>
+                        {ep.name}
+                      </p>
+                      <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">
+                        {ep.air_date || "TBA"} {ep.runtime ? `· ${ep.runtime}m` : ""}
+                        {ep.overview ? ` — ${ep.overview}` : ""}
+                      </p>
+                    </div>
 
-                  {user && (
-                    <button
-                      onClick={() => toggleEpisode(ep.id)}
-                      disabled={busy}
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                        watched
-                          ? "bg-emerald-600/20 text-emerald-300 border border-emerald-500/40"
-                          : "bg-slate-800 text-slate-200 hover:bg-indigo-600"
-                      }`}
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      {watched ? "Watched" : "Watch"}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    {user && (
+                      <button
+                        onClick={() => toggleEpisode(ep.id)}
+                        disabled={busy}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                          watched
+                            ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300"
+                            : "bg-slate-800 text-slate-200 hover:bg-indigo-600"
+                        }`}
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        {watched ? "Watched" : "Watch"}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <Pagination
+              page={safeEpPage}
+              pages={totalEpPages}
+              total={seasonEpisodes.length}
+              limit={EPISODES_PER_PAGE}
+              onPageChange={(p) => setEpisodePage(p)}
+            />
+          </>
         )}
       </div>
     </div>

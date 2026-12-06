@@ -4,11 +4,27 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { KeyRound, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
-import { apiFetch, ApiError, OAuthClient, OAuthClientCreated } from "@/lib/api/client";
+import { Pagination } from "@/components/Pagination";
+import {
+  apiFetch,
+  ApiError,
+  OAuthClient,
+  OAuthClientCreated,
+  PaginatedResponse,
+} from "@/lib/api/client";
 
 export default function ApiAppsPage() {
   const { user, loading: authLoading } = useAuth();
-  const [apps, setApps] = useState<OAuthClient[]>([]);
+  const [appsData, setAppsData] = useState<PaginatedResponse<OAuthClient>>({
+    items: [],
+    total: 0,
+    page: 1,
+    limit: 20,
+    pages: 0,
+    has_next: false,
+    has_prev: false,
+  });
+  const [page, setPage] = useState(1);
   const [createdSecret, setCreatedSecret] = useState<OAuthClientCreated | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -21,19 +37,23 @@ export default function ApiAppsPage() {
   const load = useCallback(async () => {
     if (!user) return;
     try {
-      const data = await apiFetch<OAuthClient[]>("/api/proxy/auth/oauth-apps");
-      setApps(data);
+      const data = await apiFetch<PaginatedResponse<OAuthClient>>(
+        `/api/proxy/auth/oauth-apps?page=${page}&limit=20`
+      );
+      setAppsData(data);
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, page]);
 
   useEffect(() => {
     if (authLoading || !user) return;
     let active = true;
-    apiFetch<OAuthClient[]>("/api/proxy/auth/oauth-apps")
+    apiFetch<PaginatedResponse<OAuthClient>>(
+      `/api/proxy/auth/oauth-apps?page=${page}&limit=20`
+    )
       .then((data) => {
-        if (active) setApps(data);
+        if (active) setAppsData(data);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -41,7 +61,7 @@ export default function ApiAppsPage() {
     return () => {
       active = false;
     };
-  }, [authLoading, user]);
+  }, [authLoading, user, page]);
 
   async function onCreate(e: FormEvent) {
     e.preventDefault();
@@ -67,7 +87,7 @@ export default function ApiAppsPage() {
 
   async function deleteApp(clientId: string) {
     await apiFetch(`/api/proxy/auth/oauth-apps/${clientId}`, { method: "DELETE" });
-    setApps((prev) => prev.filter((a) => a.client_id !== clientId));
+    await load();
   }
 
   if (authLoading) {
@@ -191,38 +211,49 @@ export default function ApiAppsPage() {
         </form>
 
         <div className="space-y-3">
-          <h2 className="text-base font-semibold text-white">Registered Apps</h2>
-          {apps.length === 0 ? (
+          <h2 className="text-base font-semibold text-white">
+            Registered Apps ({appsData.total})
+          </h2>
+          {appsData.items.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
               No API apps registered yet.
             </div>
           ) : (
-            apps.map((app) => (
-              <div
-                key={app.client_id}
-                className="flex items-start justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
-              >
-                <div className="min-w-0 space-y-1">
-                  <p className="font-semibold text-white">{app.name}</p>
-                  {app.description && (
-                    <p className="text-xs text-slate-400">{app.description}</p>
-                  )}
-                  <p className="truncate font-mono text-xs text-indigo-300">
-                    client_id: {app.client_id}
-                  </p>
-                  <p className="truncate font-mono text-[11px] text-slate-500">
-                    redirects: {app.redirect_uris.join(", ")}
-                  </p>
-                </div>
-                <button
-                  onClick={() => deleteApp(app.client_id)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-rose-400"
-                  title="Delete app"
+            <>
+              {appsData.items.map((app) => (
+                <div
+                  key={app.client_id}
+                  className="flex items-start justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
                 >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))
+                  <div className="min-w-0 space-y-1">
+                    <p className="font-semibold text-white">{app.name}</p>
+                    {app.description && (
+                      <p className="text-xs text-slate-400">{app.description}</p>
+                    )}
+                    <p className="truncate font-mono text-xs text-indigo-300">
+                      client_id: {app.client_id}
+                    </p>
+                    <p className="truncate font-mono text-[11px] text-slate-500">
+                      redirects: {app.redirect_uris.join(", ")}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => deleteApp(app.client_id)}
+                    className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-rose-400"
+                    title="Delete app"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <Pagination
+                page={appsData.page}
+                pages={appsData.pages}
+                total={appsData.total}
+                limit={appsData.limit}
+                onPageChange={(p) => setPage(p)}
+              />
+            </>
           )}
         </div>
       </div>
