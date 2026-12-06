@@ -19,14 +19,49 @@ export default function RegisterPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const cleanUsername = username.trim();
+    const cleanEmail = email.trim();
+    const cleanDisplayName = displayName.trim();
+
+    if (!cleanUsername) {
+      setError("Username cannot be empty or spaces only.");
+      return;
+    }
+    if (!/^[a-zA-Z0-9_-]{3,64}$/.test(cleanUsername)) {
+      setError(
+        "Username must be 3-64 characters using only letters, numbers, underscores (_), or hyphens (-) with no spaces."
+      );
+      return;
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError("Please enter a valid email address without spaces.");
+      return;
+    }
+    if (!password.trim()) {
+      setError("Password cannot be empty or spaces only.");
+      return;
+    }
+    if (password !== password.trim()) {
+      setError("Password cannot start or end with spaces.");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
+
+    setUsername(cleanUsername);
+    setEmail(cleanEmail);
+    setDisplayName(cleanDisplayName);
     setSubmitting(true);
     try {
       await apiFetch("/api/auth/register", {
         method: "POST",
         body: JSON.stringify({
-          username,
-          email,
-          display_name: displayName,
+          username: cleanUsername,
+          email: cleanEmail,
+          display_name: cleanDisplayName,
           password,
         }),
       });

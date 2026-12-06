@@ -147,6 +147,49 @@ export class ApiError extends Error {
   }
 }
 
+export function formatApiErrorDetail(detail: unknown, status: number): string {
+  if (typeof detail === "string" && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    const messages = detail
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") {
+          const obj = item as { loc?: unknown[]; msg?: unknown };
+          const rawMsg =
+            typeof obj.msg === "string" ? obj.msg.replace(/^Value error,\s*/i, "") : "";
+          const field = Array.isArray(obj.loc)
+            ? obj.loc[obj.loc.length - 1]
+            : undefined;
+          if (rawMsg && field && typeof field === "string" && field !== "body") {
+            const niceField = field.replaceAll("_", " ");
+            if (rawMsg.toLowerCase().includes(niceField.toLowerCase())) {
+              return rawMsg;
+            }
+            return `${niceField.charAt(0).toUpperCase()}${niceField.slice(1)}: ${rawMsg}`;
+          }
+          if (rawMsg) return rawMsg;
+        }
+        return null;
+      })
+      .filter((m): m is string => Boolean(m));
+
+    if (messages.length > 0) {
+      return messages.join(" ");
+    }
+  }
+  if (detail && typeof detail === "object") {
+    const maybeMsg =
+      (detail as { message?: unknown; msg?: unknown }).message ??
+      (detail as { msg?: unknown }).msg;
+    if (typeof maybeMsg === "string" && maybeMsg.trim()) {
+      return maybeMsg;
+    }
+  }
+  return `Request failed (${status})`;
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
@@ -160,11 +203,11 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const detail =
+    const rawDetail =
       data && typeof data === "object" && "detail" in data
-        ? String(data.detail)
-        : `Request failed (${res.status})`;
-    throw new ApiError(detail, res.status);
+        ? (data as { detail: unknown }).detail
+        : null;
+    throw new ApiError(formatApiErrorDetail(rawDetail, res.status), res.status);
   }
   return data as T;
 }

@@ -18,11 +18,27 @@ function LoginForm() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const cleanIdentifier = identifier.trim();
+    if (!cleanIdentifier) {
+      setError("Please enter your username or email (cannot be empty or spaces only).");
+      return;
+    }
+    if (!password.trim()) {
+      setError("Please enter your password (cannot be empty or spaces only).");
+      return;
+    }
+    if (password !== password.trim()) {
+      setError("Password cannot start or end with spaces.");
+      return;
+    }
+
+    setIdentifier(cleanIdentifier);
     setSubmitting(true);
     try {
       await apiFetch("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify({ identifier, password }),
+        body: JSON.stringify({ identifier: cleanIdentifier, password }),
       });
       await refresh();
       const next = searchParams.get("next") || "/dashboard";
