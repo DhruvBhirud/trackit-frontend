@@ -3,14 +3,27 @@
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Check, CheckCheck } from "lucide-react";
+import { Bookmark, Check, CheckCheck, Layers, ListChecks } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { Pagination } from "@/components/Pagination";
 import { RatingBar } from "@/components/RatingBar";
 import { WhereToWatch } from "@/components/WhereToWatch";
-import { apiFetch, ApiError, ShowDetail, ShowProgress, tmdbImageUrl } from "@/lib/api/client";
+import {
+  apiFetch,
+  ApiError,
+  Episode,
+  ShowDetail,
+  ShowProgress,
+  tmdbImageUrl,
+} from "@/lib/api/client";
 
 const EPISODES_PER_PAGE = 24;
+
+interface CatchUpTarget {
+  ep: Episode;
+  priorInSeasonCount: number;
+  previousSeasonsCount: number;
+}
 
 export default function ShowDetailPage() {
   const params = useParams<{ id: string }>();
@@ -25,6 +38,7 @@ export default function ShowDetailPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [catchUpTarget, setCatchUpTarget] = useState<CatchUpTarget | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -56,23 +70,100 @@ export default function ShowDetailPage() {
     void load();
   }, [load]);
 
-  async function toggleEpisode(episodeId: number) {
+  useEffect(() => {
+    if (!catchUpTarget) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !busy) {
+        setCatchUpTarget(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [catchUpTarget, busy]);
+
+  async function watchEpisode(
+    episodeId: number,
+    markPreviousInSeason: boolean,
+    markPreviousSeasons: boolean
+  ) {
+    setActionError(null);
     setBusy(true);
     try {
-      const isWatched = watchedEpisodeIds.has(episodeId);
-      if (isWatched) {
-        await apiFetch(`/api/proxy/tracking/episodes/${episodeId}/watch`, {
-          method: "DELETE",
-        });
-      } else {
-        await apiFetch(`/api/proxy/tracking/episodes/${episodeId}/watch`, {
-          method: "POST",
-        });
-      }
+      await apiFetch(`/api/proxy/tracking/episodes/${episodeId}/watch`, {
+        method: "POST",
+        body: JSON.stringify({
+          mark_previous_in_season: markPreviousInSeason,
+          mark_previous_seasons: markPreviousSeasons,
+        }),
+      });
+      setCatchUpTarget(null);
       await load();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Failed to mark episode watched");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleEpisodeClick(ep: Episode) {
+    const isWatched = watchedEpisodeIds.has(ep.id);
+    if (isWatched) {
+      setActionError(null);
+      setBusy(true);
+      try {
+        await apiFetch(`/api/proxy/tracking/episodes/${ep.id}/watch`, {
+          method: "DELETE",
+        });
+        await load();
+      } catch (err) {
+        setActionError(err instanceof ApiError ? err.message : "Failed to unwatch episode");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (!show) {
+      await watchEpisode(ep.id, false, false);
+      return;
+    }
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const isEligible = (candidate: Episode) =>
+      !candidate.air_date || candidate.air_date <= todayStr;
+
+    let priorInSeasonCount = 0;
+    let previousSeasonsCount = 0;
+    for (const s of show.seasons) {
+      if (s.tmdb_season_number === ep.season_number) {
+        for (const cand of s.episodes) {
+          if (
+            cand.episode_number < ep.episode_number &&
+            isEligible(cand) &&
+            !watchedEpisodeIds.has(cand.id)
+          ) {
+            priorInSeasonCount += 1;
+          }
+        }
+      } else if (s.tmdb_season_number > 0 && s.tmdb_season_number < ep.season_number) {
+        for (const cand of s.episodes) {
+          if (isEligible(cand) && !watchedEpisodeIds.has(cand.id)) {
+            previousSeasonsCount += 1;
+          }
+        }
+      }
+    }
+
+    if (priorInSeasonCount === 0 && previousSeasonsCount === 0) {
+      await watchEpisode(ep.id, false, false);
+      return;
+    }
+
+    setCatchUpTarget({
+      ep,
+      priorInSeasonCount,
+      previousSeasonsCount,
+    });
   }
 
   async function markSeasonWatched(seasonId: number) {
@@ -272,7 +363,8 @@ export default function ShowDetailPage() {
 
                     {user && (
                       <button
-                        onClick={() => toggleEpisode(ep.id)}
+                        type="button"
+                        onClick={() => handleEpisodeClick(ep)}
                         disabled={busy}
                         className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                           watched
@@ -299,6 +391,98 @@ export default function ShowDetailPage() {
           </>
         )}
       </div>
+
+      {catchUpTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          onClick={() => {
+            if (!busy) setCatchUpTarget(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-semibold text-white">
+              Mark S{catchUpTarget.ep.season_number}E{catchUpTarget.ep.episode_number} as watched
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+              &ldquo;{catchUpTarget.ep.name}&rdquo; has earlier unwatched episodes. Choose what to
+              mark as watched:
+            </p>
+
+            <div className="mt-5 space-y-2.5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => watchEpisode(catchUpTarget.ep.id, false, false)}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-left text-xs font-semibold text-slate-200 transition hover:border-indigo-500/60 hover:bg-slate-800 disabled:opacity-50"
+              >
+                <span className="flex items-center gap-2">
+                  <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+                  Only S{catchUpTarget.ep.season_number}E{catchUpTarget.ep.episode_number}
+                </span>
+                <span className="shrink-0 text-[11px] font-normal text-slate-400">1 episode</span>
+              </button>
+
+              {catchUpTarget.priorInSeasonCount > 0 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => watchEpisode(catchUpTarget.ep.id, true, false)}
+                  className="flex w-full items-center justify-between gap-3 rounded-xl bg-indigo-600 px-4 py-3 text-left text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+                >
+                  <span className="flex items-center gap-2">
+                    <ListChecks className="h-4 w-4 shrink-0" />
+                    Mark previous episodes in Season {catchUpTarget.ep.season_number} too
+                  </span>
+                  <span className="shrink-0 text-[11px] font-normal text-indigo-100">
+                    {catchUpTarget.priorInSeasonCount + 1} episodes
+                  </span>
+                </button>
+              )}
+
+              {catchUpTarget.previousSeasonsCount > 0 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    watchEpisode(
+                      catchUpTarget.ep.id,
+                      catchUpTarget.priorInSeasonCount > 0,
+                      true
+                    )
+                  }
+                  className="flex w-full items-center justify-between gap-3 rounded-xl bg-emerald-600 px-4 py-3 text-left text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  <span className="flex items-center gap-2">
+                    <Layers className="h-4 w-4 shrink-0" />
+                    {catchUpTarget.priorInSeasonCount > 0
+                      ? `Mark previous in Season ${catchUpTarget.ep.season_number} + all previous seasons`
+                      : "Mark all episodes in previous season(s) too"}
+                  </span>
+                  <span className="shrink-0 text-[11px] font-normal text-emerald-100">
+                    {catchUpTarget.priorInSeasonCount + catchUpTarget.previousSeasonsCount + 1} episodes
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setCatchUpTarget(null)}
+                className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
