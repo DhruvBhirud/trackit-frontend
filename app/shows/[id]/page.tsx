@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Bookmark, Check, CheckCheck, Star } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { Pagination } from "@/components/Pagination";
+import { WhereToWatch } from "@/components/WhereToWatch";
 import { apiFetch, ShowDetail, ShowProgress, tmdbImageUrl } from "@/lib/api/client";
 
 const EPISODES_PER_PAGE = 24;
@@ -197,6 +198,8 @@ export default function ShowDetailPage() {
           )}
         </div>
       </div>
+
+      <WhereToWatch mediaType="tv" localId={show.id} />
 
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

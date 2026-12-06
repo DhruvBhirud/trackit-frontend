@@ -16,6 +16,26 @@ export type UserStats = components["schemas"]["UserStatsOut"];
 export type OAuthClient = components["schemas"]["OAuthClientOut"];
 export type OAuthClientCreated = components["schemas"]["OAuthClientCreatedOut"];
 
+export interface WatchProviderItem {
+  provider_id: number;
+  provider_name: string;
+  logo_path: string;
+  display_priority: number;
+}
+
+export interface WatchProviders {
+  tmdb_id: number;
+  media_type: "movie" | "tv" | string;
+  region: string;
+  link: string | null;
+  available_regions: string[];
+  flatrate: WatchProviderItem[];
+  free: WatchProviderItem[];
+  ads: WatchProviderItem[];
+  rent: WatchProviderItem[];
+  buy: WatchProviderItem[];
+}
+
 export interface PaginatedResponse<T> {
   items: T[];
   total: number;
@@ -58,7 +78,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
 export function tmdbImageUrl(
   path: string | null | undefined,
-  size: "w342" | "w500" | "w780" | "w1280" = "w500"
+  size: "w92" | "w342" | "w500" | "w780" | "w1280" = "w500"
 ): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;
