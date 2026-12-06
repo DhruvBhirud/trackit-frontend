@@ -19,6 +19,7 @@ import {
   LogOut,
   Search,
   Tv,
+  Users,
   X,
 } from "lucide-react";
 import {
@@ -36,6 +37,7 @@ const navItems = [
   { href: "/movies", label: "Movies", icon: Film },
   { href: "/search", label: "Discover", icon: Search },
   { href: "/watchlist", label: "Watchlist", icon: Bookmark },
+  { href: "/community", label: "Community", icon: Users },
   { href: "/stats", label: "Stats", icon: BarChart3 },
   { href: "/settings/backup", label: "Backup", icon: ArchiveRestore },
   { href: "/settings/api-apps", label: "API Apps", icon: KeyRound },
@@ -300,7 +302,7 @@ export function Navbar() {
                     }
                   }}
                   placeholder="Search shows & movies..."
-                  className="w-full rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-44 sm:pl-7 sm:pr-6 sm:text-xs md:w-52 xl:w-56"
+                  className="w-full rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-44 sm:pl-7 sm:pr-6 sm:text-xs lg:w-36 xl:w-48"
                 />
                 {searchQuery && (
                   <button

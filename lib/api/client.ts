@@ -39,6 +39,63 @@ export interface WatchProviders {
   buy: WatchProviderItem[];
 }
 
+export interface CommunityUserSummary {
+  id: number;
+  username: string;
+  display_name: string;
+  created_at: string;
+  followers_count: number;
+  following_count: number;
+  is_following: boolean;
+  follows_you: boolean;
+  movies_watched: number;
+  episodes_watched: number;
+  shows_watching: number;
+  shows_completed: number;
+  watchlist_count: number;
+}
+
+export interface FollowStatus {
+  username: string;
+  following: boolean;
+  followers_count: number;
+  following_count: number;
+}
+
+export interface PublicUserShow {
+  show: Show;
+  episodes_watched: number;
+  aired_episodes: number;
+  progress_percent: number;
+  status: string;
+  last_watched_at: string | null;
+  rating: number | null;
+}
+
+export interface PublicUserMovie {
+  movie: Movie;
+  plays: number;
+  last_watched_at: string;
+  rating: number | null;
+}
+
+export interface CommunityFeedItem {
+  activity_type:
+    | "watched_movie"
+    | "watched_episode"
+    | "want_to_watch_movie"
+    | "want_to_watch_show";
+  timestamp: string;
+  user: {
+    id: number;
+    username: string;
+    display_name: string;
+  };
+  movie: Movie | null;
+  show: Show | null;
+  episode: Episode | null;
+}
+
 export interface PaginatedResponse<T> {
   items: T[];
   total: number;

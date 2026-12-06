@@ -1,0 +1,856 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { FormEvent, useEffect, useState } from "react";
+import {
+  Bookmark,
+  Check,
+  Film,
+  Search,
+  Star,
+  Tv,
+  UserCheck,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
+import { Pagination } from "@/components/Pagination";
+import { UserFollowCard } from "@/components/UserFollowCard";
+import {
+  apiFetch,
+  ApiError,
+  CommunityUserSummary,
+  FollowStatus,
+  PaginatedResponse,
+  PublicUserMovie,
+  PublicUserShow,
+  tmdbImageUrl,
+  WatchlistItem,
+} from "@/lib/api/client";
+
+type ProfileTab = "shows" | "movies" | "watchlist" | "followers" | "following";
+
+const PAGE_LIMIT = 12;
+
+function emptyPage<T>(): PaginatedResponse<T> {
+  return {
+    items: [],
+    total: 0,
+    page: 1,
+    limit: PAGE_LIMIT,
+    pages: 0,
+    has_next: false,
+    has_prev: false,
+  };
+}
+
+export default function UserProfilePage() {
+  const params = useParams<{ username: string }>();
+  const rawUsername = decodeURIComponent(params.username || "");
+  const { user: viewer } = useAuth();
+
+  const [profile, setProfile] = useState<CommunityUserSummary | null>(null);
+  const [loadingProfile, setLoadingProfile] = useState(true);
+  const [followBusy, setFollowBusy] = useState(false);
+
+  const [tab, setTab] = useState<ProfileTab>("shows");
+  const [error, setError] = useState<string | null>(null);
+
+  // Shows state
+  const [showStatus, setShowStatus] = useState<
+    "all" | "watching" | "completed" | "plan_to_watch"
+  >("all");
+  const [showSearchInput, setShowSearchInput] = useState("");
+  const [showActiveSearch, setShowActiveSearch] = useState("");
+  const [showsPage, setShowsPage] = useState(1);
+  const [showsData, setShowsData] = useState<PaginatedResponse<PublicUserShow>>(emptyPage);
+  const [loadingShows, setLoadingShows] = useState(true);
+
+  // Movies state
+  const [movieSearchInput, setMovieSearchInput] = useState("");
+  const [movieActiveSearch, setMovieActiveSearch] = useState("");
+  const [moviesPage, setMoviesPage] = useState(1);
+  const [moviesData, setMoviesData] = useState<PaginatedResponse<PublicUserMovie>>(emptyPage);
+  const [loadingMovies, setLoadingMovies] = useState(false);
+
+  // Watchlist ("Want to Watch") state
+  const [wlFilter, setWlFilter] = useState<"all" | "movie" | "show">("all");
+  const [wlPage, setWlPage] = useState(1);
+  const [wlData, setWlData] = useState<PaginatedResponse<WatchlistItem>>(emptyPage);
+  const [loadingWl, setLoadingWl] = useState(false);
+
+  // Followers / Following state
+  const [followersPage, setFollowersPage] = useState(1);
+  const [followersData, setFollowersData] = useState<PaginatedResponse<CommunityUserSummary>>(
+    emptyPage
+  );
+  const [loadingFollowers, setLoadingFollowers] = useState(false);
+
+  const [followingPage, setFollowingPage] = useState(1);
+  const [followingData, setFollowingData] = useState<PaginatedResponse<CommunityUserSummary>>(
+    emptyPage
+  );
+  const [loadingFollowing, setLoadingFollowing] = useState(false);
+  const [cardBusyUsername, setCardBusyUsername] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<CommunityUserSummary>(
+      `/api/proxy/community/users/${encodeURIComponent(rawUsername)}`
+    )
+      .then((data) => {
+        if (active) setProfile(data);
+      })
+      .catch(() => {
+        if (active) setProfile(null);
+      })
+      .finally(() => {
+        if (active) setLoadingProfile(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [rawUsername]);
+
+  useEffect(() => {
+    if (tab !== "shows" || !profile) return;
+    let active = true;
+    const sp = new URLSearchParams({ page: String(showsPage), limit: String(PAGE_LIMIT) });
+    if (showStatus !== "all") sp.set("status", showStatus);
+    if (showActiveSearch) sp.set("q", showActiveSearch);
+    apiFetch<PaginatedResponse<PublicUserShow>>(
+      `/api/proxy/community/users/${encodeURIComponent(profile.username)}/shows?${sp.toString()}`
+    )
+      .then((res) => {
+        if (active) setShowsData(res);
+      })
+      .finally(() => {
+        if (active) setLoadingShows(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, profile, showsPage, showStatus, showActiveSearch]);
+
+  useEffect(() => {
+    if (tab !== "movies" || !profile) return;
+    let active = true;
+    const sp = new URLSearchParams({ page: String(moviesPage), limit: String(PAGE_LIMIT) });
+    if (movieActiveSearch) sp.set("q", movieActiveSearch);
+    apiFetch<PaginatedResponse<PublicUserMovie>>(
+      `/api/proxy/community/users/${encodeURIComponent(profile.username)}/movies?${sp.toString()}`
+    )
+      .then((res) => {
+        if (active) setMoviesData(res);
+      })
+      .finally(() => {
+        if (active) setLoadingMovies(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, profile, moviesPage, movieActiveSearch]);
+
+  useEffect(() => {
+    if (tab !== "watchlist" || !profile) return;
+    let active = true;
+    const sp = new URLSearchParams({ page: String(wlPage), limit: String(PAGE_LIMIT) });
+    if (wlFilter !== "all") sp.set("item_type", wlFilter);
+    apiFetch<PaginatedResponse<WatchlistItem>>(
+      `/api/proxy/community/users/${encodeURIComponent(profile.username)}/watchlist?${sp.toString()}`
+    )
+      .then((res) => {
+        if (active) setWlData(res);
+      })
+      .finally(() => {
+        if (active) setLoadingWl(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, profile, wlPage, wlFilter]);
+
+  useEffect(() => {
+    if (tab !== "followers" || !profile) return;
+    let active = true;
+    apiFetch<PaginatedResponse<CommunityUserSummary>>(
+      `/api/proxy/community/users/${encodeURIComponent(profile.username)}/followers?page=${followersPage}&limit=${PAGE_LIMIT}`
+    )
+      .then((res) => {
+        if (active) setFollowersData(res);
+      })
+      .finally(() => {
+        if (active) setLoadingFollowers(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, profile, followersPage]);
+
+  useEffect(() => {
+    if (tab !== "following" || !profile) return;
+    let active = true;
+    apiFetch<PaginatedResponse<CommunityUserSummary>>(
+      `/api/proxy/community/users/${encodeURIComponent(profile.username)}/following?page=${followingPage}&limit=${PAGE_LIMIT}`
+    )
+      .then((res) => {
+        if (active) setFollowingData(res);
+      })
+      .finally(() => {
+        if (active) setLoadingFollowing(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, profile, followingPage]);
+
+  function openTab(next: ProfileTab) {
+    setTab(next);
+    if (next === "shows") setLoadingShows(true);
+    if (next === "movies") setLoadingMovies(true);
+    if (next === "watchlist") setLoadingWl(true);
+    if (next === "followers") setLoadingFollowers(true);
+    if (next === "following") setLoadingFollowing(true);
+  }
+
+  async function toggleProfileFollow() {
+    if (!profile || !viewer) return;
+    setError(null);
+    setFollowBusy(true);
+    try {
+      const status = await apiFetch<FollowStatus>(
+        `/api/proxy/community/users/${encodeURIComponent(profile.username)}/follow`,
+        { method: profile.is_following ? "DELETE" : "POST" }
+      );
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              is_following: status.following,
+              followers_count: status.followers_count,
+              following_count: status.following_count,
+            }
+          : prev
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to update follow status");
+    } finally {
+      setFollowBusy(false);
+    }
+  }
+
+  async function toggleCardFollow(target: CommunityUserSummary) {
+    if (!viewer) return;
+    setCardBusyUsername(target.username);
+    try {
+      const status = await apiFetch<FollowStatus>(
+        `/api/proxy/community/users/${encodeURIComponent(target.username)}/follow`,
+        { method: target.is_following ? "DELETE" : "POST" }
+      );
+      const patch = (list: CommunityUserSummary[]) =>
+        list.map((u) =>
+          u.username === target.username
+            ? {
+                ...u,
+                is_following: status.following,
+                followers_count: status.followers_count,
+                following_count: status.following_count,
+              }
+            : u
+        );
+      setFollowersData((prev) => ({ ...prev, items: patch(prev.items) }));
+      setFollowingData((prev) => ({ ...prev, items: patch(prev.items) }));
+    } finally {
+      setCardBusyUsername(null);
+    }
+  }
+
+  function submitShowSearch(e: FormEvent) {
+    e.preventDefault();
+    setLoadingShows(true);
+    setShowsPage(1);
+    setShowActiveSearch(showSearchInput.trim());
+  }
+
+  function submitMovieSearch(e: FormEvent) {
+    e.preventDefault();
+    setLoadingMovies(true);
+    setMoviesPage(1);
+    setMovieActiveSearch(movieSearchInput.trim());
+  }
+
+  if (loadingProfile) {
+    return <div className="py-12 text-center text-slate-400">Loading profile...</div>;
+  }
+
+  if (!profile) {
+    return (
+      <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-center">
+        <Users className="mx-auto mb-3 h-8 w-8 text-slate-500" />
+        <h1 className="text-lg font-semibold text-white">Member not found</h1>
+        <Link
+          href="/community"
+          className="mt-4 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
+        >
+          Back to Community
+        </Link>
+      </div>
+    );
+  }
+
+  const isSelf = viewer?.username === profile.username;
+  const displayName = profile.display_name || profile.username;
+  const initials = displayName.slice(0, 2).toUpperCase();
+
+  return (
+    <div className="space-y-6">
+      {/* Profile Header */}
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-indigo-600/20 text-lg font-bold text-indigo-300 ring-1 ring-indigo-500/40 sm:h-16 sm:w-16">
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-xl font-bold text-white sm:text-2xl">
+                  {displayName}
+                </h1>
+                {profile.follows_you && (
+                  <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+                    Follows you
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-slate-400">@{profile.username}</p>
+            </div>
+          </div>
+
+          {isSelf ? (
+            <Link
+              href="/dashboard"
+              className="inline-flex w-full items-center justify-center rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 sm:w-auto"
+            >
+              Manage My Library
+            </Link>
+          ) : viewer ? (
+            <button
+              type="button"
+              disabled={followBusy}
+              onClick={toggleProfileFollow}
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold transition disabled:opacity-50 sm:w-auto ${
+                profile.is_following
+                  ? "border border-slate-700 bg-slate-950 text-slate-200 hover:border-rose-500/50 hover:text-rose-300"
+                  : "bg-indigo-600 text-white hover:bg-indigo-500"
+              }`}
+            >
+              {profile.is_following ? (
+                <>
+                  <UserCheck className="h-4 w-4" />
+                  Following
+                </>
+              ) : (
+                <>
+                  <UserPlus className="h-4 w-4" />
+                  Follow
+                </>
+              )}
+            </button>
+          ) : (
+            <Link
+              href={`/login?next=/u/${encodeURIComponent(profile.username)}`}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 sm:w-auto"
+            >
+              <UserPlus className="h-4 w-4" />
+              Sign in to Follow
+            </Link>
+          )}
+        </div>
+
+        {/* Summary Counters / Quick Tab Switchers */}
+        <div className="mt-5 grid grid-cols-2 gap-2 border-t border-slate-800 pt-4 sm:grid-cols-5">
+          <button
+            type="button"
+            onClick={() => openTab("shows")}
+            className="rounded-xl bg-slate-950/70 p-2.5 text-left transition hover:bg-slate-800/80"
+          >
+            <p className="text-base font-bold text-white">
+              {profile.shows_watching + profile.shows_completed}
+            </p>
+            <p className="text-xs text-slate-400">Shows</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => openTab("movies")}
+            className="rounded-xl bg-slate-950/70 p-2.5 text-left transition hover:bg-slate-800/80"
+          >
+            <p className="text-base font-bold text-white">{profile.movies_watched}</p>
+            <p className="text-xs text-slate-400">Movies</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => openTab("watchlist")}
+            className="rounded-xl bg-slate-950/70 p-2.5 text-left transition hover:bg-slate-800/80"
+          >
+            <p className="text-base font-bold text-white">{profile.watchlist_count}</p>
+            <p className="text-xs text-slate-400">Want to Watch</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => openTab("followers")}
+            className="rounded-xl bg-slate-950/70 p-2.5 text-left transition hover:bg-slate-800/80"
+          >
+            <p className="text-base font-bold text-white">{profile.followers_count}</p>
+            <p className="text-xs text-slate-400">Followers</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => openTab("following")}
+            className="col-span-2 rounded-xl bg-slate-950/70 p-2.5 text-left transition hover:bg-slate-800/80 sm:col-span-1"
+          >
+            <p className="text-base font-bold text-white">{profile.following_count}</p>
+            <p className="text-xs text-slate-400">Following</p>
+          </button>
+        </div>
+      </section>
+
+      {error && (
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          {error}
+        </div>
+      )}
+
+      {/* Profile Tabs */}
+      <div className="flex max-w-full gap-2 overflow-x-auto border-b border-slate-800/80 pb-3">
+        {(
+          [
+            { id: "shows", label: "Shows", icon: Tv },
+            { id: "movies", label: "Movies", icon: Film },
+            { id: "watchlist", label: "Want to Watch", icon: Bookmark },
+            { id: "followers", label: "Followers", icon: Users },
+            { id: "following", label: "Following", icon: UserCheck },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => openTab(item.id)}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                tab === item.id
+                  ? "bg-indigo-600 text-white"
+                  : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Shows Tab */}
+      {tab === "shows" && (
+        <div className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <form onSubmit={submitShowSearch} className="relative w-full sm:w-56">
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={showSearchInput}
+                onChange={(e) => setShowSearchInput(e.target.value)}
+                placeholder="Filter shows..."
+                className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white outline-none focus:border-indigo-500 sm:text-xs"
+              />
+              {(showSearchInput || showActiveSearch) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSearchInput("");
+                    setShowActiveSearch("");
+                    setShowsPage(1);
+                    setLoadingShows(true);
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </form>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(["all", "watching", "completed", "plan_to_watch"] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => {
+                    setLoadingShows(true);
+                    setShowsPage(1);
+                    setShowStatus(st);
+                  }}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium capitalize transition ${
+                    showStatus === st
+                      ? "bg-indigo-600 text-white"
+                      : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  {st.replaceAll("_", " ")}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loadingShows ? (
+            <div className="py-8 text-sm text-slate-400">Loading shows...</div>
+          ) : showsData.items.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
+              No shows found for this user.
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {showsData.items.map((item) => {
+                  const poster = tmdbImageUrl(item.show.poster_path, "w342");
+                  return (
+                    <div
+                      key={item.show.id}
+                      className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3 sm:gap-4 sm:p-4"
+                    >
+                      <Link
+                        href={`/shows/${item.show.id}`}
+                        className="relative h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-800"
+                      >
+                        {poster ? (
+                          <Image
+                            src={poster}
+                            alt={item.show.name}
+                            fill
+                            className="object-cover"
+                            sizes="80px"
+                          />
+                        ) : null}
+                      </Link>
+                      <div className="flex min-w-0 flex-1 flex-col justify-between">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <Link
+                              href={`/shows/${item.show.id}`}
+                              className="truncate text-sm font-semibold text-white hover:text-indigo-300"
+                            >
+                              {item.show.name}
+                            </Link>
+                            <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-medium text-slate-300">
+                              {item.progress_percent}%
+                            </span>
+                          </div>
+                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                            <div
+                              className="h-full rounded-full bg-emerald-500"
+                              style={{ width: `${Math.min(100, item.progress_percent)}%` }}
+                            />
+                          </div>
+                          <p className="mt-1.5 text-xs text-slate-400">
+                            {item.episodes_watched} / {item.aired_episodes} aired episodes
+                          </p>
+                        </div>
+
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] capitalize text-slate-300">
+                            {item.status.replaceAll("_", " ")}
+                          </span>
+                          {item.rating !== null && item.rating !== undefined && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+                              <Star className="h-3 w-3" />
+                              {item.rating}/10
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <Pagination
+                page={showsData.page}
+                pages={showsData.pages}
+                total={showsData.total}
+                limit={showsData.limit}
+                onPageChange={(p) => {
+                  setLoadingShows(true);
+                  setShowsPage(p);
+                }}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Movies Tab */}
+      {tab === "movies" && (
+        <div className="space-y-4">
+          <form onSubmit={submitMovieSearch} className="relative w-full sm:w-56">
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={movieSearchInput}
+              onChange={(e) => setMovieSearchInput(e.target.value)}
+              placeholder="Filter watched movies..."
+              className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white outline-none focus:border-indigo-500 sm:text-xs"
+            />
+            {(movieSearchInput || movieActiveSearch) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMovieSearchInput("");
+                  setMovieActiveSearch("");
+                  setMoviesPage(1);
+                  setLoadingMovies(true);
+                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </form>
+
+          {loadingMovies ? (
+            <div className="py-8 text-sm text-slate-400">Loading movies...</div>
+          ) : moviesData.items.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
+              No watched movies yet.
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {moviesData.items.map(({ movie, plays, rating }) => {
+                  const poster = tmdbImageUrl(movie.poster_path, "w342");
+                  return (
+                    <div
+                      key={movie.id}
+                      className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3 sm:gap-4 sm:p-4"
+                    >
+                      <Link
+                        href={`/movies/${movie.id}`}
+                        className="relative h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-800"
+                      >
+                        {poster ? (
+                          <Image
+                            src={poster}
+                            alt={movie.title}
+                            fill
+                            className="object-cover"
+                            sizes="80px"
+                          />
+                        ) : null}
+                      </Link>
+                      <div className="flex min-w-0 flex-1 flex-col justify-between">
+                        <div>
+                          <Link
+                            href={`/movies/${movie.id}`}
+                            className="block truncate text-sm font-semibold text-white hover:text-indigo-300"
+                          >
+                            {movie.title}
+                          </Link>
+                          <div className="mt-1 flex flex-wrap gap-2 text-xs text-slate-400">
+                            {movie.year && <span>{movie.year}</span>}
+                            {movie.runtime && <span>&middot; {movie.runtime}m</span>}
+                          </div>
+                        </div>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">
+                            <Check className="h-3 w-3" />
+                            {plays}x watched
+                          </span>
+                          {rating !== null && rating !== undefined && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300">
+                              <Star className="h-3 w-3" />
+                              {rating}/10
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <Pagination
+                page={moviesData.page}
+                pages={moviesData.pages}
+                total={moviesData.total}
+                limit={moviesData.limit}
+                onPageChange={(p) => {
+                  setLoadingMovies(true);
+                  setMoviesPage(p);
+                }}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Want to Watch Tab */}
+      {tab === "watchlist" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {(["all", "movie", "show"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => {
+                  setLoadingWl(true);
+                  setWlPage(1);
+                  setWlFilter(t);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition ${
+                  wlFilter === t
+                    ? "bg-indigo-600 text-white"
+                    : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                {t === "all" ? "All" : t === "movie" ? "Movies" : "Shows"}
+              </button>
+            ))}
+          </div>
+
+          {loadingWl ? (
+            <div className="py-8 text-sm text-slate-400">Loading watchlist...</div>
+          ) : wlData.items.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
+              Nothing marked as want to watch yet.
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {wlData.items.map((item) => {
+                  const title = item.movie?.title || item.show?.name || `Item #${item.id}`;
+                  const poster = tmdbImageUrl(
+                    item.movie?.poster_path || item.show?.poster_path,
+                    "w342"
+                  );
+                  const href = item.movie
+                    ? `/movies/${item.movie.id}`
+                    : item.show
+                    ? `/shows/${item.show.id}`
+                    : "/dashboard";
+                  return (
+                    <Link
+                      key={item.id}
+                      href={href}
+                      className="flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3 transition hover:border-indigo-500/40 sm:gap-4 sm:p-4"
+                    >
+                      <div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-800">
+                        {poster ? (
+                          <Image src={poster} alt={title} fill className="object-cover" sizes="64px" />
+                        ) : null}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
+                          {item.item_type}
+                        </span>
+                        <p className="truncate text-sm font-semibold text-white">{title}</p>
+                        <p className="mt-1 text-xs text-slate-400">Wants to watch</p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <Pagination
+                page={wlData.page}
+                pages={wlData.pages}
+                total={wlData.total}
+                limit={wlData.limit}
+                onPageChange={(p) => {
+                  setLoadingWl(true);
+                  setWlPage(p);
+                }}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Followers Tab */}
+      {tab === "followers" && (
+        <div className="space-y-4">
+          {loadingFollowers ? (
+            <div className="py-8 text-sm text-slate-400">Loading followers...</div>
+          ) : followersData.items.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
+              No followers yet.
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {followersData.items.map((member) => (
+                  <UserFollowCard
+                    key={member.id}
+                    profile={member}
+                    isSelf={viewer?.username === member.username}
+                    canFollow={Boolean(viewer)}
+                    busy={cardBusyUsername === member.username}
+                    onToggleFollow={toggleCardFollow}
+                  />
+                ))}
+              </div>
+              <Pagination
+                page={followersData.page}
+                pages={followersData.pages}
+                total={followersData.total}
+                limit={followersData.limit}
+                onPageChange={(p) => {
+                  setLoadingFollowers(true);
+                  setFollowersPage(p);
+                }}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Following Tab */}
+      {tab === "following" && (
+        <div className="space-y-4">
+          {loadingFollowing ? (
+            <div className="py-8 text-sm text-slate-400">Loading following...</div>
+          ) : followingData.items.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
+              Not following anyone yet.
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {followingData.items.map((member) => (
+                  <UserFollowCard
+                    key={member.id}
+                    profile={member}
+                    isSelf={viewer?.username === member.username}
+                    canFollow={Boolean(viewer)}
+                    busy={cardBusyUsername === member.username}
+                    onToggleFollow={toggleCardFollow}
+                  />
+                ))}
+              </div>
+              <Pagination
+                page={followingData.page}
+                pages={followingData.pages}
+                total={followingData.total}
+                limit={followingData.limit}
+                onPageChange={(p) => {
+                  setLoadingFollowing(true);
+                  setFollowingPage(p);
+                }}
+              />
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

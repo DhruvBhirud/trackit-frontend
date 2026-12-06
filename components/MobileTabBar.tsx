@@ -13,6 +13,8 @@ import {
   Menu,
   Search,
   Tv,
+  User,
+  Users,
   X,
 } from "lucide-react";
 import { useAuth } from "./AuthProvider";
@@ -25,6 +27,7 @@ const primaryTabs = [
 ];
 
 const moreItems = [
+  { href: "/community", label: "Community", icon: Users },
   { href: "/stats", label: "Watch Stats", icon: BarChart3 },
   { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },
   { href: "/settings/api-apps", label: "Developer API Apps", icon: KeyRound },
@@ -64,6 +67,20 @@ export function MobileTabBar() {
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
+              {user && (
+                <Link
+                  href={`/u/${user.username}`}
+                  onClick={() => setMoreOpen(false)}
+                  className={`flex items-center gap-2.5 rounded-xl border px-3 py-3 text-xs font-semibold transition ${
+                    pathname === `/u/${user.username}`
+                      ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-300"
+                      : "border-slate-800 bg-slate-950/70 text-slate-200 hover:bg-slate-800"
+                  }`}
+                >
+                  <User className="h-4 w-4 shrink-0" />
+                  <span>My Profile</span>
+                </Link>
+              )}
               {moreItems.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
