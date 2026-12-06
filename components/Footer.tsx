@@ -9,6 +9,9 @@ export function Footer() {
           but is not endorsed or certified by TMDB.
         </p>
         <div className="flex items-center gap-4">
+          <Link href="/settings/backup" className="hover:text-slate-200">
+            Backup &amp; Restore
+          </Link>
           <Link href="/activate" className="hover:text-slate-200">
             Activate Device
           </Link>

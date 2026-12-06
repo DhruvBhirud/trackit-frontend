@@ -32,8 +32,8 @@ async function forward(
     cache: "no-store",
   };
   if (!["GET", "HEAD"].includes(req.method)) {
-    const raw = await req.text();
-    if (raw) {
+    const raw = await req.arrayBuffer();
+    if (raw.byteLength > 0) {
       init.body = raw;
     }
   }
@@ -42,13 +42,18 @@ async function forward(
   if (upstream.status === 204) {
     return new NextResponse(null, { status: 204 });
   }
-  const text = await upstream.text();
-  try {
-    const json = text ? JSON.parse(text) : null;
-    return NextResponse.json(json, { status: upstream.status });
-  } catch {
-    return new NextResponse(text, { status: upstream.status });
-  }
+
+  const bodyBytes = await upstream.arrayBuffer();
+  const outHeaders = new Headers();
+  const upstreamCt = upstream.headers.get("content-type");
+  if (upstreamCt) outHeaders.set("Content-Type", upstreamCt);
+  const upstreamCd = upstream.headers.get("content-disposition");
+  if (upstreamCd) outHeaders.set("Content-Disposition", upstreamCd);
+
+  return new NextResponse(bodyBytes, {
+    status: upstream.status,
+    headers: outHeaders,
+  });
 }
 
 export const GET = forward;

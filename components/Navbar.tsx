@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArchiveRestore,
   BarChart3,
   Bookmark,
   Film,
@@ -20,6 +21,7 @@ const navItems = [
   { href: "/search", label: "Discover", icon: Search },
   { href: "/watchlist", label: "Watchlist", icon: Bookmark },
   { href: "/stats", label: "Stats", icon: BarChart3 },
+  { href: "/settings/backup", label: "Backup", icon: ArchiveRestore },
   { href: "/settings/api-apps", label: "API Apps", icon: KeyRound },
 ];
 
