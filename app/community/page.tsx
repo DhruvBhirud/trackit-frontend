@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import {
   Activity,
+  Bell,
   Bookmark,
   CheckCircle2,
   Film,
@@ -15,33 +17,25 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { FollowButton } from "@/components/FollowButton";
 import { Pagination } from "@/components/Pagination";
 import { UserFollowCard } from "@/components/UserFollowCard";
 import {
   apiFetch,
   ApiError,
   CommunityFeedItem,
+  CommunityNotification,
   CommunityUserSummary,
   FollowStatus,
+  NotificationPage,
   PaginatedResponse,
   tmdbImageUrl,
+  UnreadCounts,
 } from "@/lib/api/client";
 
 const PAGE_LIMIT = 18;
 
-function emptyUsersPage(): PaginatedResponse<CommunityUserSummary> {
-  return {
-    items: [],
-    total: 0,
-    page: 1,
-    limit: PAGE_LIMIT,
-    pages: 0,
-    has_next: false,
-    has_prev: false,
-  };
-}
-
-function emptyFeedPage(): PaginatedResponse<CommunityFeedItem> {
+function emptyPage<T>(): PaginatedResponse<T> {
   return {
     items: [],
     total: 0,
@@ -64,29 +58,55 @@ function formatActivityTime(iso: string): string {
   });
 }
 
-export default function CommunityPage() {
+function CommunityContent({ initialTab }: { initialTab: string | null }) {
   const { user, loading: authLoading } = useAuth();
 
-  const [tab, setTab] = useState<"feed" | "people">("people");
-  const [userInitiatedTab, setUserInitiatedTab] = useState(false);
+  const [tab, setTab] = useState<"feed" | "people" | "notifications">(() =>
+    initialTab === "notifications" ? "notifications" : "people"
+  );
+  const [userInitiatedTab, setUserInitiatedTab] = useState(initialTab !== null);
 
   const [peopleFilter, setPeopleFilter] = useState<"all" | "following" | "followers">("all");
   const [searchInput, setSearchInput] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [peoplePage, setPeoplePage] = useState(1);
-  const [usersData, setUsersData] = useState<PaginatedResponse<CommunityUserSummary>>(
-    emptyUsersPage
-  );
+  const [usersData, setUsersData] = useState<PaginatedResponse<CommunityUserSummary>>(emptyPage);
   const [loadingUsers, setLoadingUsers] = useState(true);
 
   const [feedPage, setFeedPage] = useState(1);
-  const [feedData, setFeedData] = useState<PaginatedResponse<CommunityFeedItem>>(emptyFeedPage);
+  const [feedData, setFeedData] = useState<PaginatedResponse<CommunityFeedItem>>(emptyPage);
   const [loadingFeed, setLoadingFeed] = useState(true);
+
+  const [requestsData, setRequestsData] = useState<PaginatedResponse<CommunityUserSummary>>(
+    emptyPage
+  );
+  const [notifPage, setNotifPage] = useState(1);
+  const [notifs, setNotifs] = useState<CommunityNotification[]>([]);
+  const [notifTotal, setNotifTotal] = useState(0);
+  const [notifPages, setNotifPages] = useState(0);
+  const [loadingNotifs, setLoadingNotifs] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
 
   const [followBusyUsername, setFollowBusyUsername] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const effectiveTab = !userInitiatedTab && user ? "feed" : tab;
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    let active = true;
+    apiFetch<UnreadCounts>("/api/proxy/community/notifications/unread-count")
+      .then((res) => {
+        if (!active) return;
+        setUnreadCount(res.unread_count);
+        setPendingRequestsCount(res.pending_requests_count);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user]);
 
   useEffect(() => {
     if (authLoading || effectiveTab !== "people") return;
@@ -108,7 +128,7 @@ export default function CommunityPage() {
       .catch((err) => {
         if (!active) return;
         setError(err instanceof ApiError ? err.message : "Failed to load members");
-        setUsersData(emptyUsersPage());
+        setUsersData(emptyPage());
       })
       .finally(() => {
         if (active) setLoadingUsers(false);
@@ -132,7 +152,7 @@ export default function CommunityPage() {
       .catch((err) => {
         if (!active) return;
         setError(err instanceof ApiError ? err.message : "Failed to load following feed");
-        setFeedData(emptyFeedPage());
+        setFeedData(emptyPage());
       })
       .finally(() => {
         if (active) setLoadingFeed(false);
@@ -142,14 +162,45 @@ export default function CommunityPage() {
     };
   }, [authLoading, effectiveTab, user, feedPage]);
 
-  function switchTab(next: "feed" | "people") {
+  useEffect(() => {
+    if (authLoading || effectiveTab !== "notifications" || !user) return;
+    let active = true;
+    Promise.all([
+      apiFetch<PaginatedResponse<CommunityUserSummary>>(
+        "/api/proxy/community/follow-requests?page=1&limit=20"
+      ),
+      apiFetch<NotificationPage>(
+        `/api/proxy/community/notifications?page=${notifPage}&limit=${PAGE_LIMIT}`
+      ),
+    ])
+      .then(([reqRes, notifRes]) => {
+        if (!active) return;
+        setRequestsData(reqRes);
+        setNotifs(notifRes.items);
+        setNotifTotal(notifRes.total);
+        setNotifPages(notifRes.pages);
+        setUnreadCount(notifRes.unread_count);
+        setPendingRequestsCount(notifRes.pending_requests_count);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof ApiError ? err.message : "Failed to load notifications");
+      })
+      .finally(() => {
+        if (active) setLoadingNotifs(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authLoading, effectiveTab, user, notifPage]);
+
+  function switchTab(next: "feed" | "people" | "notifications") {
     setUserInitiatedTab(true);
     setTab(next);
-    if (next === "feed" && user) {
-      setLoadingFeed(true);
-    } else if (next === "people") {
-      setLoadingUsers(true);
-    }
+    if (next === "feed" && user) setLoadingFeed(true);
+    if (next === "people") setLoadingUsers(true);
+    if (next === "notifications" && user) setLoadingNotifs(true);
   }
 
   function onSearchSubmit(e: FormEvent) {
@@ -166,28 +217,42 @@ export default function CommunityPage() {
     setActiveSearch("");
   }
 
+  function patchSummaryFollow(
+    item: CommunityUserSummary,
+    res: FollowStatus
+  ): CommunityUserSummary {
+    return {
+      ...item,
+      is_following: res.following,
+      follow_requested: res.requested,
+      followers_count: res.followers_count,
+      following_count: res.following_count,
+    };
+  }
+
   async function toggleFollow(profile: CommunityUserSummary) {
     if (!user) return;
     setError(null);
     setFollowBusyUsername(profile.username);
     try {
+      const activeOrPending = profile.is_following || profile.follow_requested;
       const status = await apiFetch<FollowStatus>(
         `/api/proxy/community/users/${encodeURIComponent(profile.username)}/follow`,
-        { method: profile.is_following ? "DELETE" : "POST" }
+        { method: activeOrPending ? "DELETE" : "POST" }
       );
       setUsersData((prev) => ({
         ...prev,
         items: prev.items.map((item) =>
-          item.username === profile.username
-            ? {
-                ...item,
-                is_following: status.following,
-                followers_count: status.followers_count,
-                following_count: status.following_count,
-              }
-            : item
+          item.username === profile.username ? patchSummaryFollow(item, status) : item
         ),
       }));
+      setNotifs((prev) =>
+        prev.map((n) =>
+          n.actor && n.actor.username === profile.username
+            ? { ...n, actor: patchSummaryFollow(n.actor, status) }
+            : n
+        )
+      );
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to update follow status");
     } finally {
@@ -195,13 +260,73 @@ export default function CommunityPage() {
     }
   }
 
+  async function refreshNotificationsView() {
+    const [reqRes, notifRes] = await Promise.all([
+      apiFetch<PaginatedResponse<CommunityUserSummary>>(
+        "/api/proxy/community/follow-requests?page=1&limit=20"
+      ),
+      apiFetch<NotificationPage>(
+        `/api/proxy/community/notifications?page=${notifPage}&limit=${PAGE_LIMIT}`
+      ),
+    ]);
+    setRequestsData(reqRes);
+    setNotifs(notifRes.items);
+    setNotifTotal(notifRes.total);
+    setNotifPages(notifRes.pages);
+    setUnreadCount(notifRes.unread_count);
+    setPendingRequestsCount(notifRes.pending_requests_count);
+  }
+
+  async function acceptRequest(username: string) {
+    setError(null);
+    setFollowBusyUsername(username);
+    try {
+      await apiFetch<FollowStatus>(
+        `/api/proxy/community/follow-requests/${encodeURIComponent(username)}/accept`,
+        { method: "POST" }
+      );
+      await refreshNotificationsView();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to accept follow request");
+    } finally {
+      setFollowBusyUsername(null);
+    }
+  }
+
+  async function declineRequest(username: string) {
+    setError(null);
+    setFollowBusyUsername(username);
+    try {
+      await apiFetch(
+        `/api/proxy/community/follow-requests/${encodeURIComponent(username)}/decline`,
+        { method: "POST" }
+      );
+      await refreshNotificationsView();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to decline follow request");
+    } finally {
+      setFollowBusyUsername(null);
+    }
+  }
+
+  async function markAllRead() {
+    const counts = await apiFetch<UnreadCounts>("/api/proxy/community/notifications/read", {
+      method: "POST",
+    });
+    setUnreadCount(counts.unread_count);
+    setPendingRequestsCount(counts.pending_requests_count);
+    setNotifs((prev) => prev.map((n) => ({ ...n, is_read: true })));
+  }
+
+  const badgeTotal = Math.max(unreadCount, pendingRequestsCount);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-white">Community</h1>
           <p className="text-sm text-slate-400">
-            Follow friends, browse their watched movies and shows, and see what they want to watch.
+            Follow friends, approve requests, and see their watched movies, shows, and watchlists.
           </p>
         </div>
 
@@ -217,12 +342,12 @@ export default function CommunityPage() {
       </div>
 
       {/* Main Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-800/80 pb-3">
+      <div className="flex max-w-full gap-2 overflow-x-auto border-b border-slate-800/80 pb-3">
         {user && (
           <button
             type="button"
             onClick={() => switchTab("feed")}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
               effectiveTab === "feed"
                 ? "bg-indigo-600 text-white"
                 : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
@@ -235,7 +360,7 @@ export default function CommunityPage() {
         <button
           type="button"
           onClick={() => switchTab("people")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
             effectiveTab === "people"
               ? "bg-indigo-600 text-white"
               : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
@@ -244,6 +369,25 @@ export default function CommunityPage() {
           <Users className="h-4 w-4" />
           Discover People
         </button>
+        {user && (
+          <button
+            type="button"
+            onClick={() => switchTab("notifications")}
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              effectiveTab === "notifications"
+                ? "bg-indigo-600 text-white"
+                : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            <Bell className="h-4 w-4" />
+            Notifications &amp; Requests
+            {badgeTotal > 0 && (
+              <span className="rounded-full bg-indigo-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                {badgeTotal}
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       {error && (
@@ -379,6 +523,143 @@ export default function CommunityPage() {
             />
           </div>
         )
+      ) : effectiveTab === "notifications" && user ? (
+        loadingNotifs ? (
+          <div className="py-10 text-center text-sm text-slate-400">Loading notifications...</div>
+        ) : (
+          <div className="space-y-8">
+            {requestsData.items.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="text-base font-semibold text-white">
+                  Pending Follow Requests ({requestsData.total})
+                </h2>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {requestsData.items.map((member) => (
+                    <UserFollowCard
+                      key={member.id}
+                      profile={member}
+                      isSelf={false}
+                      canFollow
+                      busy={followBusyUsername === member.username}
+                      onToggleFollow={toggleFollow}
+                      onAcceptRequest={acceptRequest}
+                      onDeclineRequest={declineRequest}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-white">Notifications</h2>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={markAllRead}
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-indigo-300 hover:bg-slate-800"
+                  >
+                    Mark all as read
+                  </button>
+                )}
+              </div>
+
+              {notifs.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
+                  No notifications yet.
+                </div>
+              ) : (
+                <>
+                  <div className="divide-y divide-slate-800/80 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">
+                    {notifs.map((n) => {
+                      const actor = n.actor;
+                      const actorName = actor ? actor.display_name || actor.username : "Member";
+                      const busy = actor ? followBusyUsername === actor.username : false;
+                      return (
+                        <div
+                          key={n.id}
+                          className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between ${
+                            n.is_read ? "" : "bg-indigo-500/5"
+                          }`}
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-sm text-slate-200">
+                              {actor ? (
+                                <Link
+                                  href={`/u/${actor.username}`}
+                                  className="font-semibold text-white hover:text-indigo-300"
+                                >
+                                  {actorName}{" "}
+                                  <span className="font-normal text-slate-400">
+                                    (@{actor.username})
+                                  </span>
+                                </Link>
+                              ) : (
+                                <span className="font-semibold text-white">Member</span>
+                              )}{" "}
+                              {n.type === "follow_request"
+                                ? "requested to follow your private profile."
+                                : n.type === "follow_request_accepted"
+                                ? "accepted your follow request."
+                                : "started following you."}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {formatActivityTime(n.created_at)}
+                            </p>
+                          </div>
+
+                          {actor && (
+                            <div className="flex shrink-0 items-center gap-2">
+                              {n.type === "follow_request" && actor.incoming_request_pending ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => acceptRequest(actor.username)}
+                                    className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                                  >
+                                    Accept
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => declineRequest(actor.username)}
+                                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+                                  >
+                                    Decline
+                                  </button>
+                                </>
+                              ) : (
+                                <FollowButton
+                                  isFollowing={actor.is_following}
+                                  followRequested={actor.follow_requested}
+                                  followsYou={actor.follows_you}
+                                  busy={busy}
+                                  onClick={() => toggleFollow(actor)}
+                                />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <Pagination
+                    page={notifPage}
+                    pages={notifPages}
+                    total={notifTotal}
+                    limit={PAGE_LIMIT}
+                    onPageChange={(p) => {
+                      setLoadingNotifs(true);
+                      setNotifPage(p);
+                    }}
+                  />
+                </>
+              )}
+            </section>
+          </div>
+        )
       ) : (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -443,6 +724,8 @@ export default function CommunityPage() {
                     canFollow={Boolean(user)}
                     busy={followBusyUsername === member.username}
                     onToggleFollow={toggleFollow}
+                    onAcceptRequest={acceptRequest}
+                    onDeclineRequest={declineRequest}
                   />
                 ))}
               </div>
@@ -462,5 +745,19 @@ export default function CommunityPage() {
         </div>
       )}
     </div>
+  );
+}
+
+function CommunityWithParams() {
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get("tab");
+  return <CommunityContent key={initialTab || "default"} initialTab={initialTab} />;
+}
+
+export default function CommunityPage() {
+  return (
+    <Suspense fallback={<div className="py-12 text-center text-slate-400">Loading Community...</div>}>
+      <CommunityWithParams />
+    </Suspense>
   );
 }

@@ -1,6 +1,8 @@
 import type { components } from "./schema";
 
-export type User = components["schemas"]["UserOut"];
+export type User = components["schemas"]["UserOut"] & {
+  is_private?: boolean;
+};
 export type Movie = components["schemas"]["MovieOut"];
 export type Show = components["schemas"]["ShowOut"];
 export type ShowDetail = components["schemas"]["ShowDetailOut"];
@@ -44,10 +46,14 @@ export interface CommunityUserSummary {
   username: string;
   display_name: string;
   created_at: string;
+  is_private: boolean;
+  can_view_library: boolean;
   followers_count: number;
   following_count: number;
   is_following: boolean;
+  follow_requested: boolean;
   follows_you: boolean;
+  incoming_request_pending: boolean;
   movies_watched: number;
   episodes_watched: number;
   shows_watching: number;
@@ -57,9 +63,29 @@ export interface CommunityUserSummary {
 
 export interface FollowStatus {
   username: string;
+  status: "none" | "pending" | "accepted";
   following: boolean;
+  requested: boolean;
   followers_count: number;
   following_count: number;
+}
+
+export interface CommunityNotification {
+  id: number;
+  type: "new_follower" | "follow_request" | "follow_request_accepted";
+  is_read: boolean;
+  created_at: string;
+  actor: CommunityUserSummary | null;
+}
+
+export interface NotificationPage extends PaginatedResponse<CommunityNotification> {
+  unread_count: number;
+  pending_requests_count: number;
+}
+
+export interface UnreadCounts {
+  unread_count: number;
+  pending_requests_count: number;
 }
 
 export interface PublicUserShow {

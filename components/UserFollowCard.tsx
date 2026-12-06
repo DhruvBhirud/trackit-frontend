@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { UserCheck, UserPlus } from "lucide-react";
+import { Lock } from "lucide-react";
 import { CommunityUserSummary } from "@/lib/api/client";
+import { FollowButton } from "./FollowButton";
 
 interface UserFollowCardProps {
   profile: CommunityUserSummary;
@@ -10,6 +11,8 @@ interface UserFollowCardProps {
   canFollow: boolean;
   busy?: boolean;
   onToggleFollow: (profile: CommunityUserSummary) => void;
+  onAcceptRequest?: (username: string) => void;
+  onDeclineRequest?: (username: string) => void;
 }
 
 export function UserFollowCard({
@@ -18,6 +21,8 @@ export function UserFollowCard({
   canFollow,
   busy = false,
   onToggleFollow,
+  onAcceptRequest,
+  onDeclineRequest,
 }: UserFollowCardProps) {
   const label = profile.display_name || profile.username;
   const initials = label.slice(0, 2).toUpperCase();
@@ -34,6 +39,15 @@ export function UserFollowCard({
               <p className="truncate text-sm font-semibold text-white hover:text-indigo-300">
                 {label}
               </p>
+              {profile.is_private && (
+                <span
+                  title="Private account"
+                  className="inline-flex items-center gap-0.5 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-300"
+                >
+                  <Lock className="h-2.5 w-2.5" />
+                  Private
+                </span>
+              )}
               {profile.follows_you && (
                 <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
                   Follows you
@@ -49,47 +63,64 @@ export function UserFollowCard({
             You
           </span>
         ) : canFollow ? (
-          <button
-            type="button"
-            disabled={busy}
+          <FollowButton
+            isFollowing={profile.is_following}
+            followRequested={profile.follow_requested}
+            followsYou={profile.follows_you}
+            busy={busy}
+            compact
             onClick={() => onToggleFollow(profile)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
-              profile.is_following
-                ? "border border-slate-700 bg-slate-950 text-slate-200 hover:border-rose-500/50 hover:text-rose-300"
-                : "bg-indigo-600 text-white hover:bg-indigo-500"
-            }`}
-          >
-            {profile.is_following ? (
-              <>
-                <UserCheck className="h-3.5 w-3.5" />
-                Following
-              </>
-            ) : (
-              <>
-                <UserPlus className="h-3.5 w-3.5" />
-                Follow
-              </>
-            )}
-          </button>
+          />
         ) : null}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 border-t border-slate-800/80 pt-2.5 text-center text-[11px]">
-        <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-          <p className="font-semibold text-white">
-            {profile.shows_watching + profile.shows_completed}
-          </p>
-          <p className="text-slate-400">Shows</p>
+      {profile.incoming_request_pending && onAcceptRequest && onDeclineRequest && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs">
+          <span className="text-indigo-200">Wants to follow you</span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onAcceptRequest(profile.username)}
+              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+            >
+              Accept
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onDeclineRequest(profile.username)}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+            >
+              Decline
+            </button>
+          </div>
         </div>
-        <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-          <p className="font-semibold text-white">{profile.movies_watched}</p>
-          <p className="text-slate-400">Movies</p>
+      )}
+
+      {profile.can_view_library ? (
+        <div className="grid grid-cols-3 gap-2 border-t border-slate-800/80 pt-2.5 text-center text-[11px]">
+          <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+            <p className="font-semibold text-white">
+              {profile.shows_watching + profile.shows_completed}
+            </p>
+            <p className="text-slate-400">Shows</p>
+          </div>
+          <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+            <p className="font-semibold text-white">{profile.movies_watched}</p>
+            <p className="text-slate-400">Movies</p>
+          </div>
+          <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
+            <p className="font-semibold text-white">{profile.watchlist_count}</p>
+            <p className="text-slate-400">Want</p>
+          </div>
         </div>
-        <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-          <p className="font-semibold text-white">{profile.watchlist_count}</p>
-          <p className="text-slate-400">Want</p>
+      ) : (
+        <div className="flex items-center justify-center gap-1.5 border-t border-slate-800/80 pt-2.5 text-xs text-slate-400">
+          <Lock className="h-3.5 w-3.5" />
+          <span>Private library</span>
         </div>
-      </div>
+      )}
 
       <div className="flex items-center justify-between text-xs text-slate-400">
         <span>

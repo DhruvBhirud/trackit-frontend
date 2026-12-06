@@ -8,6 +8,7 @@ import {
   ArchiveRestore,
   ArrowRight,
   BarChart3,
+  Bell,
   Bookmark,
   Check,
   CheckCheck,
@@ -27,12 +28,17 @@ import {
 import {
   apiFetch,
   ApiError,
+  CommunityNotification,
+  FollowStatus,
+  NotificationPage,
   PaginatedResponse,
   SearchResult,
   tmdbImageUrl,
+  UnreadCounts,
 } from "@/lib/api/client";
 import { useAuth } from "./AuthProvider";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { FollowButton } from "./FollowButton";
 
 const primaryNavItems = [
   { href: "/dashboard", label: "My Shows", icon: LayoutDashboard },
@@ -68,8 +74,16 @@ export function Navbar() {
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState<CommunityNotification[]>([]);
+  const [loadingNotifs, setLoadingNotifs] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
+  const [notifBusyActor, setNotifBusyActor] = useState<string | null>(null);
+
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const moreContainerRef = useRef<HTMLDivElement | null>(null);
+  const notifContainerRef = useRef<HTMLDivElement | null>(null);
 
   async function handleLogout() {
     await logout();
@@ -110,9 +124,45 @@ export function Navbar() {
     return () => clearTimeout(timer);
   }, [searchQuery, dropdownOpen]);
 
+  // Poll unread notification/request counts when signed in or route changes
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    apiFetch<UnreadCounts>("/api/proxy/community/notifications/unread-count")
+      .then((res) => {
+        if (!active) return;
+        setUnreadCount(res.unread_count);
+        setPendingRequestsCount(res.pending_requests_count);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user, pathname]);
+
+  // Fetch notifications when bell popover is opened
+  useEffect(() => {
+    if (!user || !notifOpen) return;
+    let active = true;
+    apiFetch<NotificationPage>("/api/proxy/community/notifications?page=1&limit=10")
+      .then((res) => {
+        if (!active) return;
+        setNotifs(res.items);
+        setUnreadCount(res.unread_count);
+        setPendingRequestsCount(res.pending_requests_count);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingNotifs(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, notifOpen]);
+
   // Close dropdowns on outside click or Escape
   useEffect(() => {
-    if (!dropdownOpen && !moreOpen) return;
+    if (!dropdownOpen && !moreOpen && !notifOpen) return;
     function onMouseDown(e: MouseEvent) {
       if (confirmShow) return;
       const target = e.target as Node;
@@ -130,11 +180,19 @@ export function Navbar() {
       ) {
         setMoreOpen(false);
       }
+      if (
+        notifOpen &&
+        notifContainerRef.current &&
+        !notifContainerRef.current.contains(target)
+      ) {
+        setNotifOpen(false);
+      }
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape" && !confirmShow) {
         setDropdownOpen(false);
         setMoreOpen(false);
+        setNotifOpen(false);
       }
     }
     document.addEventListener("mousedown", onMouseDown);
@@ -143,7 +201,84 @@ export function Navbar() {
       document.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [dropdownOpen, moreOpen, confirmShow]);
+  }, [dropdownOpen, moreOpen, notifOpen, confirmShow]);
+
+  async function markAllNotificationsRead() {
+    try {
+      const counts = await apiFetch<UnreadCounts>("/api/proxy/community/notifications/read", {
+        method: "POST",
+      });
+      setUnreadCount(counts.unread_count);
+      setPendingRequestsCount(counts.pending_requests_count);
+      setNotifs((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    } catch {
+      // Ignore
+    }
+  }
+
+  async function acceptNotifRequest(username: string) {
+    setNotifBusyActor(username);
+    try {
+      await apiFetch<FollowStatus>(
+        `/api/proxy/community/follow-requests/${encodeURIComponent(username)}/accept`,
+        { method: "POST" }
+      );
+      const refreshed = await apiFetch<NotificationPage>(
+        "/api/proxy/community/notifications?page=1&limit=10"
+      );
+      setNotifs(refreshed.items);
+      setUnreadCount(refreshed.unread_count);
+      setPendingRequestsCount(refreshed.pending_requests_count);
+    } finally {
+      setNotifBusyActor(null);
+    }
+  }
+
+  async function declineNotifRequest(username: string) {
+    setNotifBusyActor(username);
+    try {
+      await apiFetch(
+        `/api/proxy/community/follow-requests/${encodeURIComponent(username)}/decline`,
+        { method: "POST" }
+      );
+      const refreshed = await apiFetch<NotificationPage>(
+        "/api/proxy/community/notifications?page=1&limit=10"
+      );
+      setNotifs(refreshed.items);
+      setUnreadCount(refreshed.unread_count);
+      setPendingRequestsCount(refreshed.pending_requests_count);
+    } finally {
+      setNotifBusyActor(null);
+    }
+  }
+
+  async function toggleNotifFollow(username: string, currentlyFollowing: boolean) {
+    setNotifBusyActor(username);
+    try {
+      const res = await apiFetch<FollowStatus>(
+        `/api/proxy/community/users/${encodeURIComponent(username)}/follow`,
+        { method: currentlyFollowing ? "DELETE" : "POST" }
+      );
+      setNotifs((prev) =>
+        prev.map((n) =>
+          n.actor && n.actor.username === username
+            ? {
+                ...n,
+                actor: {
+                  ...n.actor,
+                  is_following: res.following,
+                  follow_requested: res.requested,
+                  followers_count: res.followers_count,
+                  following_count: res.following_count,
+                },
+              }
+            : n
+        )
+      );
+    } finally {
+      setNotifBusyActor(null);
+    }
+  }
 
   function onSubmitSearch(e: FormEvent) {
     e.preventDefault();
@@ -586,6 +721,157 @@ export function Navbar() {
               <div className="h-8 w-20 animate-pulse rounded-lg bg-slate-800" />
             ) : user ? (
               <div className="flex shrink-0 items-center gap-2">
+                {/* Notifications Bell */}
+                <div ref={notifContainerRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!notifOpen) setLoadingNotifs(true);
+                      setNotifOpen((prev) => !prev);
+                    }}
+                    title="Notifications & follow requests"
+                    className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-200 transition hover:border-slate-600 hover:bg-slate-800"
+                  >
+                    <Bell className="h-4 w-4" />
+                    {(unreadCount > 0 || pendingRequestsCount > 0) && (
+                      <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-500 px-1 text-[10px] font-bold text-white">
+                        {Math.min(99, Math.max(unreadCount, pendingRequestsCount))}
+                      </span>
+                    )}
+                  </button>
+
+                  {notifOpen && (
+                    <div className="fixed inset-x-3 top-14 z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
+                      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5">
+                        <span className="text-xs font-semibold text-white">Notifications</span>
+                        <div className="flex items-center gap-2">
+                          {unreadCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={markAllNotificationsRead}
+                              className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300"
+                            >
+                              Mark all read
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setNotifOpen(false)}
+                            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex-1 divide-y divide-slate-800/80 overflow-y-auto">
+                        {loadingNotifs ? (
+                          <div className="p-5 text-center text-xs text-slate-400">
+                            Loading notifications...
+                          </div>
+                        ) : notifs.length === 0 ? (
+                          <div className="p-6 text-center text-xs text-slate-400">
+                            No notifications yet.
+                          </div>
+                        ) : (
+                          notifs.map((n) => {
+                            const actor = n.actor;
+                            const actorName = actor
+                              ? actor.display_name || actor.username
+                              : "Someone";
+                            const busy = actor ? notifBusyActor === actor.username : false;
+
+                            return (
+                              <div
+                                key={n.id}
+                                className={`space-y-2 px-4 py-3 ${
+                                  n.is_read ? "" : "bg-indigo-500/5"
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0 text-xs leading-relaxed text-slate-300">
+                                    {actor ? (
+                                      <Link
+                                        href={`/u/${actor.username}`}
+                                        onClick={() => setNotifOpen(false)}
+                                        className="font-semibold text-white hover:text-indigo-300"
+                                      >
+                                        {actorName}
+                                      </Link>
+                                    ) : (
+                                      <span className="font-semibold text-white">Member</span>
+                                    )}{" "}
+                                    {n.type === "follow_request"
+                                      ? "requested to follow you."
+                                      : n.type === "follow_request_accepted"
+                                      ? "accepted your follow request."
+                                      : "started following you."}
+                                  </div>
+                                  {!n.is_read && (
+                                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-indigo-400" />
+                                  )}
+                                </div>
+
+                                {actor && n.type === "follow_request" && actor.incoming_request_pending && (
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => acceptNotifRequest(actor.username)}
+                                      className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                                    >
+                                      Accept
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={busy}
+                                      onClick={() => declineNotifRequest(actor.username)}
+                                      className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-semibold text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+                                    >
+                                      Decline
+                                    </button>
+                                  </div>
+                                )}
+
+                                {actor &&
+                                  (n.type === "new_follower" ||
+                                    n.type === "follow_request_accepted") && (
+                                    <div>
+                                      <FollowButton
+                                        isFollowing={actor.is_following}
+                                        followRequested={actor.follow_requested}
+                                        followsYou={actor.follows_you}
+                                        busy={busy}
+                                        compact
+                                        onClick={() =>
+                                          toggleNotifFollow(
+                                            actor.username,
+                                            actor.is_following || actor.follow_requested
+                                          )
+                                        }
+                                      />
+                                    </div>
+                                  )}
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      <div className="border-t border-slate-800 bg-slate-950/90 px-4 py-2.5">
+                        <Link
+                          href="/community?tab=notifications"
+                          onClick={() => setNotifOpen(false)}
+                          className="flex items-center justify-between text-xs font-semibold text-indigo-400 hover:text-indigo-300"
+                        >
+                          <span>All notifications &amp; requests</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <Link
                   href={`/u/${user.username}`}
                   className="hidden max-w-[110px] truncate whitespace-nowrap text-xs text-slate-300 hover:text-indigo-300 xl:inline"
