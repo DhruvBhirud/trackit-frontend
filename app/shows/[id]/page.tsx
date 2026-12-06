@@ -40,35 +40,49 @@ export default function ShowDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [catchUpTarget, setCatchUpTarget] = useState<CatchUpTarget | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const showData = await apiFetch<ShowDetail>(`/api/proxy/catalog/shows/${showId}`);
-      setShow(showData);
-      const nonSpecial = showData.seasons.filter((s) => s.tmdb_season_number > 0);
-      if (nonSpecial.length > 0) {
-        setActiveSeason((prev) =>
-          showData.seasons.some((s) => s.tmdb_season_number === prev)
-            ? prev
-            : nonSpecial[0].tmdb_season_number
-        );
-      }
-      if (user) {
-        const prog = await apiFetch<ShowProgress>(
-          `/api/proxy/tracking/shows/${showId}/progress`
-        );
-        setProgress(prog);
-        if (prog.watched_episode_ids) {
-          setWatchedEpisodeIds(new Set(prog.watched_episode_ids));
-        }
-      }
-    } finally {
-      setLoading(false);
-    }
+  const refreshProgress = useCallback(async () => {
+    if (!user) return;
+    const prog = await apiFetch<ShowProgress>(
+      `/api/proxy/tracking/shows/${showId}/progress`
+    );
+    setProgress(prog);
+    setWatchedEpisodeIds(new Set(prog.watched_episode_ids || []));
   }, [showId, user]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    const showPromise = apiFetch<ShowDetail>(`/api/proxy/catalog/shows/${showId}`);
+    const progPromise = user
+      ? apiFetch<ShowProgress>(`/api/proxy/tracking/shows/${showId}/progress`).catch(
+          () => null
+        )
+      : Promise.resolve(null);
+
+    Promise.all([showPromise, progPromise])
+      .then(([showData, prog]) => {
+        if (!active) return;
+        setShow(showData);
+        const nonSpecial = showData.seasons.filter((s) => s.tmdb_season_number > 0);
+        if (nonSpecial.length > 0) {
+          setActiveSeason((prev) =>
+            showData.seasons.some((s) => s.tmdb_season_number === prev)
+              ? prev
+              : nonSpecial[0].tmdb_season_number
+          );
+        }
+        if (prog) {
+          setProgress(prog);
+          setWatchedEpisodeIds(new Set(prog.watched_episode_ids || []));
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [showId, user]);
 
   useEffect(() => {
     if (!catchUpTarget) return;
@@ -97,7 +111,7 @@ export default function ShowDetailPage() {
         }),
       });
       setCatchUpTarget(null);
-      await load();
+      await refreshProgress();
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Failed to mark episode watched");
     } finally {
@@ -114,7 +128,7 @@ export default function ShowDetailPage() {
         await apiFetch(`/api/proxy/tracking/episodes/${ep.id}/watch`, {
           method: "DELETE",
         });
-        await load();
+        await refreshProgress();
       } catch (err) {
         setActionError(err instanceof ApiError ? err.message : "Failed to unwatch episode");
       } finally {
@@ -167,10 +181,13 @@ export default function ShowDetailPage() {
   }
 
   async function markSeasonWatched(seasonId: number) {
+    setActionError(null);
     setBusy(true);
     try {
       await apiFetch(`/api/proxy/tracking/seasons/${seasonId}/watch`, { method: "POST" });
-      await load();
+      await refreshProgress();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Failed to mark season watched");
     } finally {
       setBusy(false);
     }
@@ -191,7 +208,7 @@ export default function ShowDetailPage() {
           body: JSON.stringify({ item_type: "show", item_id: show.id }),
         });
       }
-      await load();
+      await refreshProgress();
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Failed to update watchlist");
     } finally {
