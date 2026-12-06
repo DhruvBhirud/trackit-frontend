@@ -1,0 +1,127 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { Check, CheckCheck, Download, ExternalLink } from "lucide-react";
+import { SearchResult, tmdbImageUrl } from "@/lib/api/client";
+
+interface DiscoverCardProps {
+  item: SearchResult;
+  showTypeBadge?: boolean;
+  importing: boolean;
+  marking: boolean;
+  watched?: boolean;
+  onImport: (item: SearchResult) => void;
+  onMarkShortcut: (item: SearchResult) => void;
+}
+
+export function DiscoverCard({
+  item,
+  showTypeBadge = false,
+  importing,
+  marking,
+  watched = false,
+  onImport,
+  onMarkShortcut,
+}: DiscoverCardProps) {
+  const poster = tmdbImageUrl(item.poster_path, "w342");
+  const detailHref = item.local_id
+    ? item.media_type === "movie"
+      ? `/movies/${item.local_id}`
+      : `/shows/${item.local_id}`
+    : null;
+
+  return (
+    <div className="flex gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+      <div className="relative h-32 w-22 shrink-0 overflow-hidden rounded-xl bg-slate-800">
+        {poster ? (
+          <Image src={poster} alt={item.title} fill className="object-cover" sizes="88px" />
+        ) : (
+          <div className="flex h-full items-center justify-center text-xs text-slate-500">
+            No poster
+          </div>
+        )}
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            {showTypeBadge && (
+              <span
+                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                  item.media_type === "tv"
+                    ? "bg-indigo-500/15 text-indigo-300"
+                    : "bg-cyan-500/15 text-cyan-300"
+                }`}
+              >
+                {item.media_type === "tv" ? "Show" : "Movie"}
+              </span>
+            )}
+            {item.year && <span className="text-xs text-slate-400">{item.year}</span>}
+          </div>
+          {detailHref ? (
+            <Link
+              href={detailHref}
+              className="mt-1 block truncate text-sm font-semibold text-white hover:text-indigo-300"
+            >
+              {item.title}
+            </Link>
+          ) : (
+            <h3 className="mt-1 truncate text-sm font-semibold text-white">{item.title}</h3>
+          )}
+          <p className="mt-1 line-clamp-3 text-xs text-slate-400">{item.overview}</p>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          {detailHref ? (
+            <Link
+              href={detailHref}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+            >
+              <ExternalLink className="h-3 w-3" />
+              View
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onImport(item)}
+              disabled={importing || marking}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
+            >
+              <Download className="h-3 w-3" />
+              {importing ? "Importing..." : "Import & Track"}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onMarkShortcut(item)}
+            disabled={importing || marking}
+            title={
+              item.media_type === "movie"
+                ? "Mark movie as watched"
+                : "Mark all aired episodes as watched"
+            }
+            className={`inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+              watched
+                ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30"
+                : "bg-emerald-600 text-white hover:bg-emerald-500"
+            }`}
+          >
+            {item.media_type === "movie" ? (
+              <>
+                <Check className="h-3.5 w-3.5" />
+                {marking ? "Saving..." : watched ? "Watched" : "Mark Watched"}
+              </>
+            ) : (
+              <>
+                <CheckCheck className="h-3.5 w-3.5" />
+                {marking ? "Saving..." : watched ? "All Watched" : "Mark All"}
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

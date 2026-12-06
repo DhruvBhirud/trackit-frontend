@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Trash2 } from "lucide-react";
+import { Bookmark, Check, CheckCheck, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
 import { apiFetch, PaginatedResponse, tmdbImageUrl, WatchlistItem } from "@/lib/api/client";
 
@@ -24,6 +25,9 @@ export default function WatchlistPage() {
   const [typeFilter, setTypeFilter] = useState<"all" | "movie" | "show">("all");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [confirmShowItem, setConfirmShowItem] = useState<WatchlistItem | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const buildUrl = useCallback(
     (p: number) => {
@@ -36,6 +40,11 @@ export default function WatchlistPage() {
     },
     [typeFilter]
   );
+
+  const refreshList = useCallback(async () => {
+    const refreshed = await apiFetch<PaginatedResponse<WatchlistItem>>(buildUrl(page));
+    setData(refreshed);
+  }, [buildUrl, page]);
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -54,8 +63,32 @@ export default function WatchlistPage() {
 
   async function removeItem(id: number) {
     await apiFetch(`/api/proxy/tracking/watchlist/${id}`, { method: "DELETE" });
-    const refreshed = await apiFetch<PaginatedResponse<WatchlistItem>>(buildUrl(page));
-    setData(refreshed);
+    await refreshList();
+  }
+
+  async function markMovieWatched(item: WatchlistItem) {
+    if (!item.movie) return;
+    setBusyId(item.id);
+    try {
+      await apiFetch(`/api/proxy/tracking/movies/${item.movie.id}/watch`, { method: "POST" });
+      await refreshList();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function confirmMarkShowWatched() {
+    if (!confirmShowItem?.show) return;
+    setConfirmBusy(true);
+    try {
+      await apiFetch(`/api/proxy/tracking/shows/${confirmShowItem.show.id}/watch`, {
+        method: "POST",
+      });
+      setConfirmShowItem(null);
+      await refreshList();
+    } finally {
+      setConfirmBusy(false);
+    }
   }
 
   if (authLoading) {
@@ -158,6 +191,27 @@ export default function WatchlistPage() {
                       {title}
                     </Link>
                     <p className="mt-1 text-xs text-slate-500">Rank #{item.rank}</p>
+                    <div className="mt-2 flex items-center gap-2">
+                      {item.movie && (
+                        <button
+                          onClick={() => markMovieWatched(item)}
+                          disabled={busyId === item.id}
+                          className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                        >
+                          <Check className="h-3 w-3" />
+                          Mark Watched
+                        </button>
+                      )}
+                      {item.show && (
+                        <button
+                          onClick={() => setConfirmShowItem(item)}
+                          className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
+                        >
+                          <CheckCheck className="h-3 w-3" />
+                          Mark All
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <button
                     onClick={() => removeItem(item.id)}
@@ -183,6 +237,20 @@ export default function WatchlistPage() {
           />
         </>
       )}
+
+      <ConfirmDialog
+        open={confirmShowItem !== null}
+        title="Mark all episodes as watched?"
+        description={
+          confirmShowItem?.show
+            ? `This will log all aired episodes of "${confirmShowItem.show.name}" as watched and remove it from your watchlist.`
+            : ""
+        }
+        confirmLabel="Mark All Watched"
+        loading={confirmBusy}
+        onConfirm={confirmMarkShowWatched}
+        onCancel={() => setConfirmShowItem(null)}
+      />
     </div>
   );
 }

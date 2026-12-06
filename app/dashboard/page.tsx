@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Check, Download, Flame, Plus, Search, Tv, X } from "lucide-react";
+import { Check, CheckCheck, Flame, Plus, Search, Tv, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { DiscoverCard } from "@/components/DiscoverCard";
 import { Pagination } from "@/components/Pagination";
 import {
   apiFetch,
@@ -19,8 +20,11 @@ import {
 const TRACKED_LIMIT = 12;
 const DISCOVER_LIMIT = 12;
 
+type ConfirmShowTarget =
+  | { kind: "tracked"; showId: number; name: string }
+  | { kind: "discover"; item: SearchResult };
+
 export default function DashboardPage() {
-  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
 
   const [showsData, setShowsData] = useState<PaginatedResponse<MyShowItem>>({
@@ -53,7 +57,12 @@ export default function DashboardPage() {
 
   const [busyEpisodeId, setBusyEpisodeId] = useState<number | null>(null);
   const [importingId, setImportingId] = useState<number | null>(null);
+  const [markingId, setMarkingId] = useState<number | null>(null);
+  const [watchedDiscoverIds, setWatchedDiscoverIds] = useState<Set<number>>(new Set());
+  const [confirmTarget, setConfirmTarget] = useState<ConfirmShowTarget | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const buildTrackedUrl = useCallback(
     (p: number) => {
@@ -76,7 +85,7 @@ export default function DashboardPage() {
       );
       setShowsData(data);
     } catch {
-      // Keep current state on error
+      // Keep current state
     } finally {
       setLoading(false);
     }
@@ -141,19 +150,22 @@ export default function DashboardPage() {
     }
   }
 
-  async function openOrImportShow(item: SearchResult) {
-    if (item.local_id) {
-      router.push(`/shows/${item.local_id}`);
-      return;
-    }
+  async function importShowInPlace(item: SearchResult) {
     setImportingId(item.tmdb_id);
     setError(null);
+    setNotice(null);
     try {
       const imported = await apiFetch<{ id: number }>(
         `/api/proxy/catalog/shows/${item.tmdb_id}/import`,
         { method: "POST" }
       );
-      router.push(`/shows/${imported.id}`);
+      setDiscoverData((prev) => ({
+        ...prev,
+        items: prev.items.map((x) =>
+          x.tmdb_id === item.tmdb_id ? { ...x, local_id: imported.id } : x
+        ),
+      }));
+      setNotice(`Imported "${item.title}" to your library.`);
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -164,6 +176,59 @@ export default function DashboardPage() {
       );
     } finally {
       setImportingId(null);
+    }
+  }
+
+  async function executeMarkAllConfirmed() {
+    if (!confirmTarget) return;
+    setConfirmBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      if (confirmTarget.kind === "tracked") {
+        setMarkingId(confirmTarget.showId);
+        await apiFetch(`/api/proxy/tracking/shows/${confirmTarget.showId}/watch`, {
+          method: "POST",
+        });
+        setNotice(`Marked all aired episodes of "${confirmTarget.name}" as watched.`);
+        await loadShows();
+      } else {
+        const item = confirmTarget.item;
+        setMarkingId(item.tmdb_id);
+        let localId = item.local_id;
+        if (!localId) {
+          const imported = await apiFetch<{ id: number }>(
+            `/api/proxy/catalog/shows/${item.tmdb_id}/import`,
+            { method: "POST" }
+          );
+          localId = imported.id;
+        }
+        await apiFetch(`/api/proxy/tracking/shows/${localId}/watch`, {
+          method: "POST",
+        });
+        setDiscoverData((prev) => ({
+          ...prev,
+          items: prev.items.map((x) =>
+            x.tmdb_id === item.tmdb_id ? { ...x, local_id: localId } : x
+          ),
+        }));
+        setWatchedDiscoverIds((prev) => new Set(prev).add(item.tmdb_id));
+        setNotice(`Marked all aired episodes of "${item.title}" as watched.`);
+        await loadShows();
+      }
+      setConfirmTarget(null);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.status === 401
+            ? "Please sign in to mark shows as watched."
+            : err.message
+          : "Failed to mark show as watched"
+      );
+      setConfirmTarget(null);
+    } finally {
+      setConfirmBusy(false);
+      setMarkingId(null);
     }
   }
 
@@ -188,6 +253,11 @@ export default function DashboardPage() {
       {error && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
           {error}
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+          {notice}
         </div>
       )}
 
@@ -311,9 +381,28 @@ export default function DashboardPage() {
                             style={{ width: `${Math.min(100, progress.progress_percent)}%` }}
                           />
                         </div>
-                        <p className="mt-1.5 text-xs text-slate-400">
-                          {progress.episodes_watched} / {progress.aired_episodes} aired episodes
-                        </p>
+                        <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-slate-400">
+                          <span>
+                            {progress.episodes_watched} / {progress.aired_episodes} aired episodes
+                          </span>
+                          {progress.status !== "completed" && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmTarget({
+                                  kind: "tracked",
+                                  showId: show.id,
+                                  name: show.name,
+                                })
+                              }
+                              disabled={markingId === show.id}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] font-medium text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300"
+                            >
+                              <CheckCheck className="h-3 w-3" />
+                              Mark All
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {nextEp ? (
@@ -327,7 +416,7 @@ export default function DashboardPage() {
                           <button
                             onClick={() => markNextWatched(nextEp.id)}
                             disabled={busyEpisodeId === nextEp.id}
-                            title="Mark watched"
+                            title="Mark next episode watched"
                             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white transition hover:bg-emerald-500 disabled:opacity-50"
                           >
                             <Check className="h-4 w-4" />
@@ -400,57 +489,17 @@ export default function DashboardPage() {
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {discoverData.items.map((item) => {
-                const poster = tmdbImageUrl(item.poster_path, "w342");
-                return (
-                  <div
-                    key={item.tmdb_id}
-                    className="flex gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
-                  >
-                    <div className="relative h-32 w-22 shrink-0 overflow-hidden rounded-xl bg-slate-800">
-                      {poster ? (
-                        <Image
-                          src={poster}
-                          alt={item.title}
-                          fill
-                          className="object-cover"
-                          sizes="88px"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-xs text-slate-500">
-                          No poster
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-white">
-                            {item.title}
-                          </span>
-                          {item.year && (
-                            <span className="shrink-0 text-xs text-slate-400">{item.year}</span>
-                          )}
-                        </div>
-                        <p className="mt-1 line-clamp-3 text-xs text-slate-400">{item.overview}</p>
-                      </div>
-
-                      <button
-                        onClick={() => openOrImportShow(item)}
-                        disabled={importingId === item.tmdb_id}
-                        className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        {importingId === item.tmdb_id
-                          ? "Importing..."
-                          : item.local_id
-                          ? "View Show"
-                          : "Import & Track"}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+              {discoverData.items.map((item) => (
+                <DiscoverCard
+                  key={item.tmdb_id}
+                  item={item}
+                  importing={importingId === item.tmdb_id}
+                  marking={markingId === item.tmdb_id}
+                  watched={watchedDiscoverIds.has(item.tmdb_id)}
+                  onImport={importShowInPlace}
+                  onMarkShortcut={(it) => setConfirmTarget({ kind: "discover", item: it })}
+                />
+              ))}
             </div>
 
             <Pagination
@@ -466,6 +515,24 @@ export default function DashboardPage() {
           </>
         )}
       </section>
+
+      <ConfirmDialog
+        open={confirmTarget !== null}
+        title="Mark all episodes as watched?"
+        description={
+          confirmTarget
+            ? `This will log every aired episode of "${
+                confirmTarget.kind === "tracked"
+                  ? confirmTarget.name
+                  : confirmTarget.item.title
+              }" as watched.`
+            : ""
+        }
+        confirmLabel="Mark All Watched"
+        loading={confirmBusy}
+        onConfirm={executeMarkAllConfirmed}
+        onCancel={() => setConfirmTarget(null)}
+      />
     </div>
   );
 }

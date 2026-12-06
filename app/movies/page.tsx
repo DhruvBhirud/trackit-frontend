@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Check, Download, Film, Flame, Plus, Search, Star, X } from "lucide-react";
+import { Check, Film, Flame, Plus, Search, Star, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { DiscoverCard } from "@/components/DiscoverCard";
 import { Pagination } from "@/components/Pagination";
 import {
   apiFetch,
@@ -20,7 +20,6 @@ const WATCHED_LIMIT = 12;
 const DISCOVER_LIMIT = 12;
 
 export default function MoviesPage() {
-  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
 
   const [myMoviesData, setMyMoviesData] = useState<PaginatedResponse<MyMovieItem>>({
@@ -51,8 +50,11 @@ export default function MoviesPage() {
   const [loadingDiscover, setLoadingDiscover] = useState(true);
 
   const [importingId, setImportingId] = useState<number | null>(null);
+  const [markingId, setMarkingId] = useState<number | null>(null);
+  const [watchedDiscoverIds, setWatchedDiscoverIds] = useState<Set<number>>(new Set());
   const [busyMovieId, setBusyMovieId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const buildWatchedUrl = useCallback(
     (p: number) => {
@@ -65,6 +67,14 @@ export default function MoviesPage() {
     },
     [activeSearch]
   );
+
+  const refreshWatched = useCallback(async () => {
+    if (!user) return;
+    const updated = await apiFetch<PaginatedResponse<MyMovieItem>>(
+      buildWatchedUrl(watchedPage)
+    );
+    setMyMoviesData(updated);
+  }, [user, buildWatchedUrl, watchedPage]);
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -117,28 +127,28 @@ export default function MoviesPage() {
     setBusyMovieId(movieId);
     try {
       await apiFetch(`/api/proxy/tracking/movies/${movieId}/watch`, { method: "POST" });
-      const updated = await apiFetch<PaginatedResponse<MyMovieItem>>(
-        buildWatchedUrl(watchedPage)
-      );
-      setMyMoviesData(updated);
+      await refreshWatched();
     } finally {
       setBusyMovieId(null);
     }
   }
 
-  async function openOrImportMovie(item: SearchResult) {
-    if (item.local_id) {
-      router.push(`/movies/${item.local_id}`);
-      return;
-    }
+  async function importMovieInPlace(item: SearchResult) {
     setImportingId(item.tmdb_id);
     setError(null);
+    setNotice(null);
     try {
       const imported = await apiFetch<{ id: number }>(
         `/api/proxy/catalog/movies/${item.tmdb_id}/import`,
         { method: "POST" }
       );
-      router.push(`/movies/${imported.id}`);
+      setDiscoverData((prev) => ({
+        ...prev,
+        items: prev.items.map((x) =>
+          x.tmdb_id === item.tmdb_id ? { ...x, local_id: imported.id } : x
+        ),
+      }));
+      setNotice(`Imported "${item.title}" to your library.`);
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -149,6 +159,42 @@ export default function MoviesPage() {
       );
     } finally {
       setImportingId(null);
+    }
+  }
+
+  async function markMovieWatchedShortcut(item: SearchResult) {
+    setMarkingId(item.tmdb_id);
+    setError(null);
+    setNotice(null);
+    try {
+      let localId = item.local_id;
+      if (!localId) {
+        const imported = await apiFetch<{ id: number }>(
+          `/api/proxy/catalog/movies/${item.tmdb_id}/import`,
+          { method: "POST" }
+        );
+        localId = imported.id;
+      }
+      await apiFetch(`/api/proxy/tracking/movies/${localId}/watch`, { method: "POST" });
+      setDiscoverData((prev) => ({
+        ...prev,
+        items: prev.items.map((x) =>
+          x.tmdb_id === item.tmdb_id ? { ...x, local_id: localId } : x
+        ),
+      }));
+      setWatchedDiscoverIds((prev) => new Set(prev).add(item.tmdb_id));
+      setNotice(`Marked "${item.title}" as watched.`);
+      await refreshWatched();
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.status === 401
+            ? "Please sign in to mark movies as watched."
+            : err.message
+          : "Failed to mark movie as watched"
+      );
+    } finally {
+      setMarkingId(null);
     }
   }
 
@@ -173,6 +219,11 @@ export default function MoviesPage() {
       {error && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
           {error}
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+          {notice}
         </div>
       )}
 
@@ -348,57 +399,17 @@ export default function MoviesPage() {
         ) : (
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {discoverData.items.map((item) => {
-                const poster = tmdbImageUrl(item.poster_path, "w342");
-                return (
-                  <div
-                    key={item.tmdb_id}
-                    className="flex gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
-                  >
-                    <div className="relative h-32 w-22 shrink-0 overflow-hidden rounded-xl bg-slate-800">
-                      {poster ? (
-                        <Image
-                          src={poster}
-                          alt={item.title}
-                          fill
-                          className="object-cover"
-                          sizes="88px"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-xs text-slate-500">
-                          No poster
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-white">
-                            {item.title}
-                          </span>
-                          {item.year && (
-                            <span className="shrink-0 text-xs text-slate-400">{item.year}</span>
-                          )}
-                        </div>
-                        <p className="mt-1 line-clamp-3 text-xs text-slate-400">{item.overview}</p>
-                      </div>
-
-                      <button
-                        onClick={() => openOrImportMovie(item)}
-                        disabled={importingId === item.tmdb_id}
-                        className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-50"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        {importingId === item.tmdb_id
-                          ? "Importing..."
-                          : item.local_id
-                          ? "View Movie"
-                          : "Import & Track"}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+              {discoverData.items.map((item) => (
+                <DiscoverCard
+                  key={item.tmdb_id}
+                  item={item}
+                  importing={importingId === item.tmdb_id}
+                  marking={markingId === item.tmdb_id}
+                  watched={watchedDiscoverIds.has(item.tmdb_id)}
+                  onImport={importMovieInPlace}
+                  onMarkShortcut={markMovieWatchedShortcut}
+                />
+              ))}
             </div>
 
             <Pagination
