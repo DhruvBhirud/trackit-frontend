@@ -298,7 +298,7 @@ export function Navbar() {
                       }
                     }}
                     placeholder="Search shows & movies..."
-                    className="w-32 rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-8 pr-6 text-xs text-white placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-40 xl:w-48"
+                    className="w-28 rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-7 pr-6 text-xs text-white placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-40 xl:w-48"
                   />
                   {searchQuery && (
                     <button
@@ -520,27 +520,6 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* Tablet / Mobile nav */}
-        <nav className="flex items-center gap-1 overflow-x-auto border-t border-slate-800/70 px-4 py-2 lg:hidden">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  active
-                    ? "bg-indigo-500/15 text-indigo-300"
-                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
       </header>
 
       <ConfirmDialog

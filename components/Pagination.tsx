@@ -45,7 +45,7 @@ export function Pagination({
         <span className="font-medium text-slate-200">{total.toLocaleString()}</span>
       </p>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
         <button
           type="button"
           onClick={() => onPageChange(page - 1)}

@@ -117,8 +117,8 @@ export default function ShowDetailPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-6 md:flex-row">
-        <div className="relative h-72 w-48 shrink-0 overflow-hidden rounded-xl bg-slate-800">
+      <div className="flex flex-col gap-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6 md:flex-row">
+        <div className="relative mx-auto h-64 w-44 shrink-0 overflow-hidden rounded-xl bg-slate-800 sm:h-72 sm:w-48 md:mx-0">
           {poster ? (
             <Image src={poster} alt={show.name} fill className="object-cover" sizes="192px" />
           ) : (
@@ -180,7 +180,7 @@ export default function ShowDetailPage() {
                   <Bookmark className="h-3.5 w-3.5 text-cyan-400" />
                   Add to Watchlist
                 </button>
-                <div className="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5">
+                <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5">
                   <Star className="mr-1 h-3.5 w-3.5 text-amber-400" />
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
                     <button

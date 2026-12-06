@@ -81,8 +81,8 @@ export default function MovieDetailPage() {
   const poster = tmdbImageUrl(movie.poster_path, "w500");
 
   return (
-    <div className="flex flex-col gap-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-6 md:flex-row">
-      <div className="relative h-80 w-52 shrink-0 overflow-hidden rounded-xl bg-slate-800">
+    <div className="flex flex-col gap-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6 md:flex-row">
+      <div className="relative mx-auto h-72 w-48 shrink-0 overflow-hidden rounded-xl bg-slate-800 sm:h-80 sm:w-52 md:mx-0">
         {poster ? (
           <Image src={poster} alt={movie.title} fill className="object-cover" sizes="208px" />
         ) : (
@@ -133,7 +133,7 @@ export default function MovieDetailPage() {
               </button>
             </div>
 
-            <div className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5">
               <Star className="mr-1 h-3.5 w-3.5 text-amber-400" />
               <span className="mr-2 text-xs text-slate-400">Rate:</span>
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
