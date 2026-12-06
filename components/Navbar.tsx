@@ -11,6 +11,7 @@ import {
   Bookmark,
   Check,
   CheckCheck,
+  ChevronDown,
   Download,
   ExternalLink,
   Film,
@@ -19,6 +20,7 @@ import {
   LogOut,
   Search,
   Tv,
+  User as UserIcon,
   Users,
   X,
 } from "lucide-react";
@@ -32,15 +34,19 @@ import {
 import { useAuth } from "./AuthProvider";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-const navItems = [
+const primaryNavItems = [
   { href: "/dashboard", label: "My Shows", icon: LayoutDashboard },
   { href: "/movies", label: "Movies", icon: Film },
   { href: "/search", label: "Discover", icon: Search },
   { href: "/watchlist", label: "Watchlist", icon: Bookmark },
   { href: "/community", label: "Community", icon: Users },
-  { href: "/stats", label: "Stats", icon: BarChart3 },
-  { href: "/settings/backup", label: "Backup", icon: ArchiveRestore },
+];
+
+const moreNavItems = [
+  { href: "/stats", label: "Watch Stats", icon: BarChart3 },
+  { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },
   { href: "/settings/api-apps", label: "API Apps", icon: KeyRound },
+  { href: "/activate", label: "Activate Device", icon: Tv },
 ];
 
 export function Navbar() {
@@ -60,8 +66,10 @@ export function Navbar() {
   const [watchedKeys, setWatchedKeys] = useState<Set<string>>(new Set());
   const [confirmShow, setConfirmShow] = useState<SearchResult | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
+  const moreContainerRef = useRef<HTMLDivElement | null>(null);
 
   async function handleLogout() {
     await logout();
@@ -102,21 +110,31 @@ export function Navbar() {
     return () => clearTimeout(timer);
   }, [searchQuery, dropdownOpen]);
 
-  // Close dropdown on outside click or Escape
+  // Close dropdowns on outside click or Escape
   useEffect(() => {
-    if (!dropdownOpen) return;
+    if (!dropdownOpen && !moreOpen) return;
     function onMouseDown(e: MouseEvent) {
       if (confirmShow) return;
+      const target = e.target as Node;
       if (
+        dropdownOpen &&
         searchContainerRef.current &&
-        !searchContainerRef.current.contains(e.target as Node)
+        !searchContainerRef.current.contains(target)
       ) {
         setDropdownOpen(false);
+      }
+      if (
+        moreOpen &&
+        moreContainerRef.current &&
+        !moreContainerRef.current.contains(target)
+      ) {
+        setMoreOpen(false);
       }
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape" && !confirmShow) {
         setDropdownOpen(false);
+        setMoreOpen(false);
       }
     }
     document.addEventListener("mousedown", onMouseDown);
@@ -125,7 +143,7 @@ export function Navbar() {
       document.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [dropdownOpen, confirmShow]);
+  }, [dropdownOpen, moreOpen, confirmShow]);
 
   function onSubmitSearch(e: FormEvent) {
     e.preventDefault();
@@ -240,11 +258,16 @@ export function Navbar() {
     ? `/search?q=${encodeURIComponent(searchQuery.trim())}`
     : "/search";
 
+  const isMoreActive =
+    moreNavItems.some(
+      (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+    ) || (user ? pathname === `/u/${user.username}` : false);
+
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2.5 px-3.5 py-2.5 sm:flex-nowrap sm:px-6 sm:py-3">
-          <div className="flex min-w-0 items-center gap-4">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-2.5 gap-y-2.5 px-3.5 py-2.5 sm:flex-nowrap sm:gap-x-3 sm:px-6 sm:py-3">
+          <div className="flex min-w-0 items-center gap-3 xl:gap-4">
             <Link
               href="/"
               className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-bold tracking-tight text-white sm:text-lg"
@@ -257,15 +280,15 @@ export function Navbar() {
               </span>
             </Link>
 
-            <nav className="hidden items-center gap-1 lg:flex">
-              {navItems.map((item) => {
+            <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">
+              {primaryNavItems.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
+                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium transition xl:px-2.5 xl:text-[13px] ${
                       active
                         ? "bg-indigo-500/15 text-indigo-300"
                         : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
@@ -276,6 +299,74 @@ export function Navbar() {
                   </Link>
                 );
               })}
+
+              <Link
+                href="/stats"
+                className={`hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition xl:flex ${
+                  pathname === "/stats"
+                    ? "bg-indigo-500/15 text-indigo-300"
+                    : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                }`}
+              >
+                <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+                Stats
+              </Link>
+
+              <div ref={moreContainerRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen((prev) => !prev)}
+                  className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium transition xl:px-2.5 xl:text-[13px] ${
+                    moreOpen || isMoreActive
+                      ? "bg-indigo-500/15 text-indigo-300"
+                      : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                  }`}
+                >
+                  <span>More</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                </button>
+
+                {moreOpen && (
+                  <div className="absolute left-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 p-1.5 shadow-2xl">
+                    {user && (
+                      <Link
+                        href={`/u/${user.username}`}
+                        onClick={() => setMoreOpen(false)}
+                        className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition ${
+                          pathname === `/u/${user.username}`
+                            ? "bg-indigo-500/15 text-indigo-300"
+                            : "text-slate-200 hover:bg-slate-800"
+                        }`}
+                      >
+                        <UserIcon className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+                        My Public Profile
+                      </Link>
+                    )}
+                    {moreNavItems.map((item) => {
+                      const Icon = item.icon;
+                      const active =
+                        pathname === item.href || pathname.startsWith(`${item.href}/`);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMoreOpen(false)}
+                          className={`flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition ${
+                            item.href === "/stats" ? "xl:hidden " : ""
+                          }${
+                            active
+                              ? "bg-indigo-500/15 text-indigo-300"
+                              : "text-slate-200 hover:bg-slate-800"
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </nav>
           </div>
 
@@ -302,7 +393,7 @@ export function Navbar() {
                     }
                   }}
                   placeholder="Search shows & movies..."
-                  className="w-full rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-44 sm:pl-7 sm:pr-6 sm:text-xs lg:w-36 xl:w-48"
+                  className="w-full rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-44 sm:pl-7 sm:pr-6 sm:text-xs md:w-52 lg:w-32 xl:w-44"
                 />
                 {searchQuery && (
                   <button
@@ -327,12 +418,11 @@ export function Navbar() {
                 title="Search movies & shows"
               >
                 <Search className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden xl:inline">Search</span>
               </button>
             </form>
 
             {dropdownOpen && (
-              <div className="absolute inset-x-0 top-full z-50 mt-2 flex max-h-[68vh] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl sm:inset-x-auto sm:right-0 sm:w-[30rem]">
+              <div className="absolute inset-x-0 top-full z-50 mt-2 flex max-h-[68vh] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl sm:inset-x-auto sm:right-0 sm:w-[23rem] md:w-[28rem] lg:w-[30rem]">
                 <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5 sm:px-4">
                   <span className="text-xs font-semibold text-slate-300">
                     {searching
@@ -495,10 +585,13 @@ export function Navbar() {
             {loading ? (
               <div className="h-8 w-20 animate-pulse rounded-lg bg-slate-800" />
             ) : user ? (
-              <div className="flex shrink-0 items-center gap-2.5">
-                <span className="hidden whitespace-nowrap text-xs text-slate-300 xl:inline">
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href={`/u/${user.username}`}
+                  className="hidden max-w-[110px] truncate whitespace-nowrap text-xs text-slate-300 hover:text-indigo-300 xl:inline"
+                >
                   @{user.username}
-                </span>
+                </Link>
                 <button
                   onClick={handleLogout}
                   className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800 sm:px-3"
