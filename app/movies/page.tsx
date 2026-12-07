@@ -47,7 +47,7 @@ export default function MoviesPage() {
     has_next: false,
     has_prev: false,
   });
-  const [category, setCategory] = useState<"trending" | "popular">("trending");
+  const [category, setCategory] = useState<"trending" | "popular" | "upcoming">("trending");
   const [discoverPage, setDiscoverPage] = useState(1);
   const [loadingDiscover, setLoadingDiscover] = useState(true);
 
@@ -460,7 +460,7 @@ export default function MoviesPage() {
           </div>
 
           <div className="flex gap-2">
-            {(["trending", "popular"] as const).map((cat) => (
+            {(["trending", "popular", "upcoming"] as const).map((cat) => (
               <button
                 key={cat}
                 onClick={() => {

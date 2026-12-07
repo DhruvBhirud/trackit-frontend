@@ -2,24 +2,26 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Check, CheckCheck, Download, ExternalLink } from "lucide-react";
-import { SearchResult, tmdbImageUrl } from "@/lib/api/client";
+import { Bookmark, Calendar, Check, CheckCheck, Download, ExternalLink } from "lucide-react";
+import { formatReleaseDate, SearchResult, tmdbImageUrl } from "@/lib/api/client";
 
 interface DiscoverCardProps {
   item: SearchResult;
   showTypeBadge?: boolean;
+  showReleaseDate?: boolean;
   importing: boolean;
   marking: boolean;
   watched?: boolean;
   watchlistBusy?: boolean;
   onImport: (item: SearchResult) => void;
-  onMarkShortcut: (item: SearchResult) => void;
+  onMarkShortcut?: (item: SearchResult) => void;
   onToggleWatchlist?: (item: SearchResult) => void;
 }
 
 export function DiscoverCard({
   item,
   showTypeBadge = false,
+  showReleaseDate = false,
   importing,
   marking,
   watched = false,
@@ -30,6 +32,9 @@ export function DiscoverCard({
 }: DiscoverCardProps) {
   const inWatchlist = Boolean(item.watchlist_id);
   const poster = tmdbImageUrl(item.poster_path, "w185");
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const isFutureRelease = Boolean(item.release_date && item.release_date > todayIso);
+  const formattedRelease = formatReleaseDate(item.release_date);
   const detailHref = item.local_id
     ? item.media_type === "movie"
       ? `/movies/${item.local_id}`
@@ -50,7 +55,7 @@ export function DiscoverCard({
 
       <div className="flex min-w-0 flex-1 flex-col justify-between">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {showTypeBadge && (
               <span
                 className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
@@ -62,7 +67,14 @@ export function DiscoverCard({
                 {item.media_type === "tv" ? "Show" : "Movie"}
               </span>
             )}
-            {item.year && <span className="text-xs text-slate-400">{item.year}</span>}
+            {(showReleaseDate || isFutureRelease) && formattedRelease ? (
+              <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-300">
+                <Calendar className="h-3 w-3 shrink-0" />
+                {formattedRelease}
+              </span>
+            ) : (
+              item.year && <span className="text-xs text-slate-400">{item.year}</span>
+            )}
           </div>
           {detailHref ? (
             <Link
@@ -98,33 +110,35 @@ export function DiscoverCard({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => onMarkShortcut(item)}
-            disabled={importing || marking}
-            title={
-              item.media_type === "movie"
-                ? "Mark movie as watched"
-                : "Mark all aired episodes as watched"
-            }
-            className={`inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 sm:flex-initial ${
-              watched
-                ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30"
-                : "bg-emerald-600 text-white hover:bg-emerald-500"
-            }`}
-          >
-            {item.media_type === "movie" ? (
-              <>
-                <Check className="h-3.5 w-3.5 shrink-0" />
-                {marking ? "Saving..." : watched ? "Watched" : "Mark Watched"}
-              </>
-            ) : (
-              <>
-                <CheckCheck className="h-3.5 w-3.5 shrink-0" />
-                {marking ? "Saving..." : watched ? "All Watched" : "Mark All"}
-              </>
-            )}
-          </button>
+          {onMarkShortcut && !isFutureRelease && (
+            <button
+              type="button"
+              onClick={() => onMarkShortcut(item)}
+              disabled={importing || marking}
+              title={
+                item.media_type === "movie"
+                  ? "Mark movie as watched"
+                  : "Mark all aired episodes as watched"
+              }
+              className={`inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 sm:flex-initial ${
+                watched
+                  ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30"
+                  : "bg-emerald-600 text-white hover:bg-emerald-500"
+              }`}
+            >
+              {item.media_type === "movie" ? (
+                <>
+                  <Check className="h-3.5 w-3.5 shrink-0" />
+                  {marking ? "Saving..." : watched ? "Watched" : "Mark Watched"}
+                </>
+              ) : (
+                <>
+                  <CheckCheck className="h-3.5 w-3.5 shrink-0" />
+                  {marking ? "Saving..." : watched ? "All Watched" : "Mark All"}
+                </>
+              )}
+            </button>
+          )}
 
           {onToggleWatchlist && (
             <button

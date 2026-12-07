@@ -23,6 +23,7 @@ export type WatchlistItem = components["schemas"]["WatchlistItemOut"];
 export type Rating = components["schemas"]["RatingOut"];
 export type SearchResult = components["schemas"]["SearchResultItem"] & {
   watchlist_id?: number | null;
+  release_date?: string | null;
 };
 export interface CatalogGenre {
   id: number;
@@ -266,6 +267,18 @@ export async function apiFetchCached<T>(path: string, ttlMs = 120_000): Promise<
   }
   _responseCache.set(path, { expiresAt: now + ttlMs, data });
   return data;
+}
+
+export function formatReleaseDate(isoDate: string | null | undefined): string | null {
+  if (!isoDate) return null;
+  const parsed = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(parsed);
 }
 
 export function tmdbImageUrl(

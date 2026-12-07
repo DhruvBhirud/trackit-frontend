@@ -2,7 +2,16 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useState } from "react";
-import { Film, Flame, Search as SearchIcon, SlidersHorizontal, Sparkles, Tv, X } from "lucide-react";
+import {
+  Calendar,
+  Film,
+  Flame,
+  Search as SearchIcon,
+  SlidersHorizontal,
+  Sparkles,
+  Tv,
+  X,
+} from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DiscoverCard } from "@/components/DiscoverCard";
 import { Pagination } from "@/components/Pagination";
@@ -46,6 +55,7 @@ const THEME_OPTIONS = [
 ];
 
 const QUICK_CATEGORY_CHIPS = [
+  "Upcoming movies",
   "Horror movies",
   "Holiday movies",
   "Independence Day movies India",
@@ -71,19 +81,26 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
 
   const [queryInput, setQueryInput] = useState(urlQuery);
   const [mediaType, setMediaType] = useState<"multi" | "tv" | "movie">("multi");
-  const [category, setCategory] = useState<"trending" | "popular" | "top_rated">("trending");
+  const [category, setCategory] = useState<"trending" | "popular" | "top_rated" | "upcoming">(
+    "trending"
+  );
   const [genres, setGenres] = useState<CatalogGenres>({ movie: [], tv: [] });
   const [selectedGenre, setSelectedGenre] = useState("");
   const [selectedCountry, setSelectedCountry] = useState("");
   const [selectedTheme, setSelectedTheme] = useState("");
-  const [selectedSort, setSelectedSort] = useState<"" | "popular" | "top_rated" | "newest">("");
+  const [selectedSort, setSelectedSort] = useState<
+    "" | "popular" | "top_rated" | "newest" | "soonest"
+  >("");
 
   const [tvPage, setTvPage] = useState(1);
   const [moviePage, setMoviePage] = useState(1);
+  const [upcomingPage, setUpcomingPage] = useState(1);
   const [tvData, setTvData] = useState<PaginatedResponse<SearchResult>>(emptyPage);
   const [movieData, setMovieData] = useState<PaginatedResponse<SearchResult>>(emptyPage);
+  const [upcomingData, setUpcomingData] = useState<PaginatedResponse<SearchResult>>(emptyPage);
   const [loadingTv, setLoadingTv] = useState(true);
   const [loadingMovie, setLoadingMovie] = useState(true);
+  const [loadingUpcoming, setLoadingUpcoming] = useState(true);
 
   const importing = useBusySet<string>();
   const marking = useBusySet<string>();
@@ -192,11 +209,52 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     selectedSort,
   ]);
 
+  const showDedicatedUpcoming = !isSearchMode && category !== "upcoming";
+
+  useEffect(() => {
+    if (!showDedicatedUpcoming) return;
+    let active = true;
+    const params = new URLSearchParams({
+      media_type: mediaType === "multi" ? "all" : mediaType,
+      category: "upcoming",
+      page: String(upcomingPage),
+      limit: String(SECTION_LIMIT),
+    });
+    if (selectedGenre) params.set("genre", selectedGenre);
+    if (selectedCountry) params.set("country", selectedCountry);
+    if (selectedTheme) params.set("theme", selectedTheme);
+    if (selectedSort === "soonest") params.set("sort", "soonest");
+
+    apiFetch<PaginatedResponse<SearchResult>>(`/api/proxy/catalog/discover?${params.toString()}`)
+      .then((data) => {
+        if (active) setUpcomingData(data);
+      })
+      .catch(() => {
+        if (active) setUpcomingData(emptyPage());
+      })
+      .finally(() => {
+        if (active) setLoadingUpcoming(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    showDedicatedUpcoming,
+    mediaType,
+    upcomingPage,
+    selectedGenre,
+    selectedCountry,
+    selectedTheme,
+    selectedSort,
+  ]);
+
   function resetBrowsePagesAndLoading() {
     setTvPage(1);
     setMoviePage(1);
+    setUpcomingPage(1);
     if (showTvSection) setLoadingTv(true);
     if (showMoviesSection) setLoadingMovie(true);
+    setLoadingUpcoming(true);
   }
 
   function clearBrowseFilters() {
@@ -235,21 +293,18 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
   }
 
   function updateItemLocalId(media: string, tmdbId: number, localId: number) {
+    const patch = (prev: PaginatedResponse<SearchResult>) => ({
+      ...prev,
+      items: prev.items.map((x) =>
+        x.media_type === media && x.tmdb_id === tmdbId ? { ...x, local_id: localId } : x
+      ),
+    });
     if (media === "movie") {
-      setMovieData((prev) => ({
-        ...prev,
-        items: prev.items.map((x) =>
-          x.tmdb_id === tmdbId ? { ...x, local_id: localId } : x
-        ),
-      }));
+      setMovieData(patch);
     } else {
-      setTvData((prev) => ({
-        ...prev,
-        items: prev.items.map((x) =>
-          x.tmdb_id === tmdbId ? { ...x, local_id: localId } : x
-        ),
-      }));
+      setTvData(patch);
     }
+    setUpcomingData(patch);
   }
 
   async function importInPlace(item: SearchResult) {
@@ -356,11 +411,14 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
       const patch = (prev: PaginatedResponse<SearchResult>) => ({
         ...prev,
         items: prev.items.map((x) =>
-          x.tmdb_id === item.tmdb_id ? { ...x, local_id: localId, watchlist_id: watchlistId } : x
+          x.media_type === item.media_type && x.tmdb_id === item.tmdb_id
+            ? { ...x, local_id: localId, watchlist_id: watchlistId }
+            : x
         ),
       });
       if (item.media_type === "movie") setMovieData(patch);
       else setTvData(patch);
+      setUpcomingData(patch);
       setNotice(
         watchlistId
           ? `Added "${item.title}" to your watchlist.`
@@ -403,7 +461,9 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
       ? "Trending"
       : category === "top_rated"
         ? "Top Rated"
-        : "Popular";
+        : category === "upcoming"
+          ? "Upcoming"
+          : "Popular";
 
   const activeFilterSummary = [
     selectedGenre,
@@ -544,6 +604,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                   { id: "trending", label: "Trending" },
                   { id: "popular", label: "Popular" },
                   { id: "top_rated", label: "Top Rated" },
+                  { id: "upcoming", label: "Upcoming" },
                 ] as const
               ).map((cat) => (
                 <button
@@ -623,22 +684,23 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
               ))}
             </select>
 
-            <select
-              aria-label="Sort discover results"
-              value={selectedSort}
-              onChange={(e) => {
-                resetBrowsePagesAndLoading();
-                setSelectedSort(
-                  e.target.value as "" | "popular" | "top_rated" | "newest"
-                );
-              }}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500"
-            >
-              <option value="">Default Order</option>
-              <option value="popular">Most Popular</option>
-              <option value="top_rated">Highest Rated</option>
-              <option value="newest">Newest Releases</option>
-            </select>
+              <select
+                aria-label="Sort discover results"
+                value={selectedSort}
+                onChange={(e) => {
+                  resetBrowsePagesAndLoading();
+                  setSelectedSort(
+                    e.target.value as "" | "popular" | "top_rated" | "newest" | "soonest"
+                  );
+                }}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500"
+              >
+                <option value="">Default Order</option>
+                <option value="popular">Most Popular</option>
+                <option value="top_rated">Highest Rated</option>
+                <option value="newest">Newest Releases</option>
+                <option value="soonest">Release Date (Soonest)</option>
+              </select>
 
             {hasBrowseFilters && (
               <button
@@ -655,6 +717,61 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
       </div>
 
       <div className="space-y-10">
+        {showDedicatedUpcoming && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-amber-400" />
+                <h2 className="text-lg font-semibold text-white">
+                  Upcoming Movies &amp; Shows
+                </h2>
+              </div>
+              <span className="text-xs text-slate-400">
+                {upcomingData.total.toLocaleString()} upcoming
+              </span>
+            </div>
+            {loadingUpcoming ? (
+              <div className="text-sm text-slate-400">Loading upcoming releases...</div>
+            ) : upcomingData.items.length === 0 ? (
+              <p className="text-sm text-slate-400">
+                No upcoming releases matched these filters.
+              </p>
+            ) : (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {upcomingData.items.map((item) => {
+                    const key = `${item.media_type}-${item.tmdb_id}`;
+                    return (
+                      <DiscoverCard
+                        key={`upcoming-${key}`}
+                        item={item}
+                        showTypeBadge
+                        showReleaseDate
+                        importing={importing.has(key)}
+                        marking={marking.has(key)}
+                        watched={watchedKeys.has(key)}
+                        watchlistBusy={watchlistBusy.has(key)}
+                        onImport={importInPlace}
+                        onToggleWatchlist={toggleWatchlist}
+                      />
+                    );
+                  })}
+                </div>
+                <Pagination
+                  page={upcomingData.page}
+                  pages={upcomingData.pages}
+                  total={upcomingData.total}
+                  limit={upcomingData.limit}
+                  onPageChange={(p) => {
+                    setLoadingUpcoming(true);
+                    setUpcomingPage(p);
+                  }}
+                />
+              </>
+            )}
+          </section>
+        )}
+
         {showTvSection && !hideEmptyTvInSearch && (
           <section className="space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
@@ -682,6 +799,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                         key={key}
                         item={item}
                         showTypeBadge
+                        showReleaseDate={category === "upcoming"}
                         importing={importing.has(key)}
                         marking={marking.has(key)}
                         watched={watchedKeys.has(key)}
@@ -735,6 +853,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                         key={key}
                         item={item}
                         showTypeBadge
+                        showReleaseDate={category === "upcoming"}
                         importing={importing.has(key)}
                         marking={marking.has(key)}
                         watched={watchedKeys.has(key)}
