@@ -18,6 +18,7 @@ import {
   ShowProgress,
   tmdbImageUrl,
 } from "@/lib/api/client";
+import { useBusySet } from "@/lib/hooks/useBusySet";
 
 const EPISODES_PER_PAGE = 24;
 
@@ -43,6 +44,7 @@ export default function ShowDetailPage() {
   const [episodePage, setEpisodePage] = useState<number>(1);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const busyEpisodes = useBusySet<number>();
   const [actionError, setActionError] = useState<string | null>(null);
   const [catchUpTarget, setCatchUpTarget] = useState<CatchUpTarget | null>(null);
   const [unwatchTarget, setUnwatchTarget] = useState<UnwatchTarget | null>(null);
@@ -112,7 +114,12 @@ export default function ShowDetailPage() {
     markPreviousSeasons: boolean
   ) {
     setActionError(null);
-    setBusy(true);
+    const isBulkCatchUp = markPreviousInSeason || markPreviousSeasons;
+    if (isBulkCatchUp) {
+      setBusy(true);
+    } else {
+      busyEpisodes.add(episodeId);
+    }
     try {
       await apiFetch(`/api/proxy/tracking/episodes/${episodeId}/watch`, {
         method: "POST",
@@ -126,13 +133,17 @@ export default function ShowDetailPage() {
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Failed to mark episode watched");
     } finally {
-      setBusy(false);
+      if (isBulkCatchUp) {
+        setBusy(false);
+      } else {
+        busyEpisodes.remove(episodeId);
+      }
     }
   }
 
   async function unwatchEpisode(episodeId: number) {
     setActionError(null);
-    setBusy(true);
+    busyEpisodes.add(episodeId);
     try {
       await apiFetch(`/api/proxy/tracking/episodes/${episodeId}/watch`, {
         method: "DELETE",
@@ -141,7 +152,7 @@ export default function ShowDetailPage() {
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Failed to unwatch episode");
     } finally {
-      setBusy(false);
+      busyEpisodes.remove(episodeId);
     }
   }
 
@@ -479,6 +490,7 @@ export default function ShowDetailPage() {
               {pagedEpisodes.map((ep) => {
                 const plays = getEpisodePlays(ep.id);
                 const watched = plays > 0;
+                const epBusy = busy || busyEpisodes.has(ep.id);
                 return (
                   <div
                     key={ep.id}
@@ -512,7 +524,7 @@ export default function ShowDetailPage() {
                             <button
                               type="button"
                               onClick={() => handleEpisodeWatchClick(ep)}
-                              disabled={busy}
+                              disabled={epBusy}
                               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-indigo-600 hover:text-white disabled:opacity-50"
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
@@ -521,7 +533,7 @@ export default function ShowDetailPage() {
                             <button
                               type="button"
                               onClick={() => unwatchEpisode(ep.id)}
-                              disabled={busy}
+                              disabled={epBusy}
                               className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-rose-500/50 hover:text-rose-300 disabled:opacity-50"
                             >
                               Unwatch
@@ -531,7 +543,7 @@ export default function ShowDetailPage() {
                           <button
                             type="button"
                             onClick={() => handleEpisodeWatchClick(ep)}
-                            disabled={busy}
+                            disabled={epBusy}
                             className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-indigo-600 hover:text-white disabled:opacity-50"
                           >
                             <Check className="h-3.5 w-3.5" />

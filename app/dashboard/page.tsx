@@ -17,6 +17,7 @@ import {
   tmdbImageUrl,
   toggleDiscoverWatchlistItem,
 } from "@/lib/api/client";
+import { useBusySet } from "@/lib/hooks/useBusySet";
 
 const TRACKED_LIMIT = 12;
 const DISCOVER_LIMIT = 12;
@@ -56,10 +57,10 @@ export default function DashboardPage() {
   const [discoverPage, setDiscoverPage] = useState(1);
   const [loadingDiscover, setLoadingDiscover] = useState(true);
 
-  const [busyEpisodeId, setBusyEpisodeId] = useState<number | null>(null);
-  const [importingId, setImportingId] = useState<number | null>(null);
-  const [markingId, setMarkingId] = useState<number | null>(null);
-  const [watchlistBusyId, setWatchlistBusyId] = useState<number | null>(null);
+  const busyEpisodes = useBusySet<number>();
+  const importing = useBusySet<number>();
+  const marking = useBusySet<string>();
+  const watchlistBusy = useBusySet<string>();
   const [watchedDiscoverIds, setWatchedDiscoverIds] = useState<Set<number>>(new Set());
   const [confirmTarget, setConfirmTarget] = useState<ConfirmShowTarget | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -141,19 +142,19 @@ export default function DashboardPage() {
   }
 
   async function markNextWatched(episodeId: number) {
-    setBusyEpisodeId(episodeId);
+    busyEpisodes.add(episodeId);
     try {
       await apiFetch(`/api/proxy/tracking/episodes/${episodeId}/watch`, {
         method: "POST",
       });
       await loadShows();
     } finally {
-      setBusyEpisodeId(null);
+      busyEpisodes.remove(episodeId);
     }
   }
 
   async function importShowInPlace(item: SearchResult) {
-    setImportingId(item.tmdb_id);
+    importing.add(item.tmdb_id);
     setError(null);
     setNotice(null);
     try {
@@ -177,12 +178,13 @@ export default function DashboardPage() {
           : "Failed to import show"
       );
     } finally {
-      setImportingId(null);
+      importing.remove(item.tmdb_id);
     }
   }
 
   async function toggleTrackedShowWatchlist(showId: number, currentWlId: number | null | undefined, showName: string) {
-    setWatchlistBusyId(showId);
+    const busyKey = `tracked-${showId}`;
+    watchlistBusy.add(busyKey);
     setError(null);
     setNotice(null);
     try {
@@ -213,12 +215,13 @@ export default function DashboardPage() {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to update watchlist");
     } finally {
-      setWatchlistBusyId(null);
+      watchlistBusy.remove(busyKey);
     }
   }
 
   async function toggleDiscoverShowWatchlist(item: SearchResult) {
-    setWatchlistBusyId(item.tmdb_id);
+    const busyKey = `discover-${item.tmdb_id}`;
+    watchlistBusy.add(busyKey);
     setError(null);
     setNotice(null);
     try {
@@ -243,18 +246,22 @@ export default function DashboardPage() {
           : "Failed to update watchlist"
       );
     } finally {
-      setWatchlistBusyId(null);
+      watchlistBusy.remove(busyKey);
     }
   }
 
   async function executeMarkAllConfirmed() {
     if (!confirmTarget) return;
+    const markKey =
+      confirmTarget.kind === "tracked"
+        ? `tracked-${confirmTarget.showId}`
+        : `discover-${confirmTarget.item.tmdb_id}`;
     setConfirmBusy(true);
+    marking.add(markKey);
     setError(null);
     setNotice(null);
     try {
       if (confirmTarget.kind === "tracked") {
-        setMarkingId(confirmTarget.showId);
         await apiFetch(`/api/proxy/tracking/shows/${confirmTarget.showId}/watch`, {
           method: "POST",
         });
@@ -262,7 +269,6 @@ export default function DashboardPage() {
         await loadShows();
       } else {
         const item = confirmTarget.item;
-        setMarkingId(item.tmdb_id);
         let localId = item.local_id;
         if (!localId) {
           const imported = await apiFetch<{ id: number }>(
@@ -296,7 +302,7 @@ export default function DashboardPage() {
       setConfirmTarget(null);
     } finally {
       setConfirmBusy(false);
-      setMarkingId(null);
+      marking.remove(markKey);
     }
   }
 
@@ -459,7 +465,7 @@ export default function DashboardPage() {
                               onClick={() =>
                                 toggleTrackedShowWatchlist(show.id, progress.watchlist_id, show.name)
                               }
-                              disabled={watchlistBusyId === show.id}
+                              disabled={watchlistBusy.has(`tracked-${show.id}`)}
                               title={
                                 progress.watchlist_id ? "Remove from watchlist" : "Add to watchlist"
                               }
@@ -484,7 +490,7 @@ export default function DashboardPage() {
                                     name: show.name,
                                   })
                                 }
-                                disabled={markingId === show.id}
+                                disabled={marking.has(`tracked-${show.id}`)}
                                 className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] font-medium text-slate-200 hover:border-emerald-500/50 hover:text-emerald-300"
                               >
                                 <CheckCheck className="h-3 w-3" />
@@ -505,7 +511,7 @@ export default function DashboardPage() {
                           </div>
                           <button
                             onClick={() => markNextWatched(nextEp.id)}
-                            disabled={busyEpisodeId === nextEp.id}
+                            disabled={busyEpisodes.has(nextEp.id)}
                             title="Mark next episode watched"
                             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white transition hover:bg-emerald-500 disabled:opacity-50"
                           >
@@ -583,10 +589,10 @@ export default function DashboardPage() {
                 <DiscoverCard
                   key={item.tmdb_id}
                   item={item}
-                  importing={importingId === item.tmdb_id}
-                  marking={markingId === item.tmdb_id}
+                  importing={importing.has(item.tmdb_id)}
+                  marking={marking.has(`discover-${item.tmdb_id}`)}
                   watched={watchedDiscoverIds.has(item.tmdb_id)}
-                  watchlistBusy={watchlistBusyId === item.tmdb_id}
+                  watchlistBusy={watchlistBusy.has(`discover-${item.tmdb_id}`)}
                   onImport={importShowInPlace}
                   onMarkShortcut={(it) => setConfirmTarget({ kind: "discover", item: it })}
                   onToggleWatchlist={toggleDiscoverShowWatchlist}

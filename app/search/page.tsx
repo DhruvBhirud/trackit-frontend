@@ -15,6 +15,7 @@ import {
   SearchResult,
   toggleDiscoverWatchlistItem,
 } from "@/lib/api/client";
+import { useBusySet } from "@/lib/hooks/useBusySet";
 
 const SECTION_LIMIT = 9;
 
@@ -84,9 +85,9 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
   const [loadingTv, setLoadingTv] = useState(true);
   const [loadingMovie, setLoadingMovie] = useState(true);
 
-  const [importingKey, setImportingKey] = useState<string | null>(null);
-  const [markingKey, setMarkingKey] = useState<string | null>(null);
-  const [watchlistBusyKey, setWatchlistBusyKey] = useState<string | null>(null);
+  const importing = useBusySet<string>();
+  const marking = useBusySet<string>();
+  const watchlistBusy = useBusySet<string>();
   const [watchedKeys, setWatchedKeys] = useState<Set<string>>(new Set());
   const [confirmShow, setConfirmShow] = useState<SearchResult | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -253,7 +254,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
 
   async function importInPlace(item: SearchResult) {
     const key = `${item.media_type}-${item.tmdb_id}`;
-    setImportingKey(key);
+    importing.add(key);
     setError(null);
     setNotice(null);
     try {
@@ -273,13 +274,13 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
           : "Import failed"
       );
     } finally {
-      setImportingKey(null);
+      importing.remove(key);
     }
   }
 
   async function markMovieWatched(item: SearchResult) {
     const key = `${item.media_type}-${item.tmdb_id}`;
-    setMarkingKey(key);
+    marking.add(key);
     setError(null);
     setNotice(null);
     try {
@@ -304,7 +305,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
           : "Failed to mark movie as watched"
       );
     } finally {
-      setMarkingKey(null);
+      marking.remove(key);
     }
   }
 
@@ -313,7 +314,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     const item = confirmShow;
     const key = `${item.media_type}-${item.tmdb_id}`;
     setConfirmBusy(true);
-    setMarkingKey(key);
+    marking.add(key);
     setError(null);
     setNotice(null);
     try {
@@ -341,13 +342,13 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
       setConfirmShow(null);
     } finally {
       setConfirmBusy(false);
-      setMarkingKey(null);
+      marking.remove(key);
     }
   }
 
   async function toggleWatchlist(item: SearchResult) {
     const key = `${item.media_type}-${item.tmdb_id}`;
-    setWatchlistBusyKey(key);
+    watchlistBusy.add(key);
     setError(null);
     setNotice(null);
     try {
@@ -374,7 +375,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
           : "Failed to update watchlist"
       );
     } finally {
-      setWatchlistBusyKey(null);
+      watchlistBusy.remove(key);
     }
   }
 
@@ -681,10 +682,10 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                         key={key}
                         item={item}
                         showTypeBadge
-                        importing={importingKey === key}
-                        marking={markingKey === key}
+                        importing={importing.has(key)}
+                        marking={marking.has(key)}
                         watched={watchedKeys.has(key)}
-                        watchlistBusy={watchlistBusyKey === key}
+                        watchlistBusy={watchlistBusy.has(key)}
                         onImport={importInPlace}
                         onMarkShortcut={(it) => setConfirmShow(it)}
                         onToggleWatchlist={toggleWatchlist}
@@ -734,10 +735,10 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                         key={key}
                         item={item}
                         showTypeBadge
-                        importing={importingKey === key}
-                        marking={markingKey === key}
+                        importing={importing.has(key)}
+                        marking={marking.has(key)}
                         watched={watchedKeys.has(key)}
-                        watchlistBusy={watchlistBusyKey === key}
+                        watchlistBusy={watchlistBusy.has(key)}
                         onImport={importInPlace}
                         onMarkShortcut={markMovieWatched}
                         onToggleWatchlist={toggleWatchlist}

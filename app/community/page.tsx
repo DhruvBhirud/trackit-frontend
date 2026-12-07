@@ -34,6 +34,7 @@ import {
   tmdbImageUrl,
   UnreadCounts,
 } from "@/lib/api/client";
+import { useBusySet } from "@/lib/hooks/useBusySet";
 
 const PAGE_LIMIT = 18;
 
@@ -90,7 +91,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
 
-  const [followBusyUsername, setFollowBusyUsername] = useState<string | null>(null);
+  const followBusy = useBusySet<string>();
   const [confirmRemoveFollower, setConfirmRemoveFollower] =
     useState<CommunityUserSummary | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
@@ -238,7 +239,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
   async function toggleFollow(profile: CommunityUserSummary) {
     if (!user) return;
     setError(null);
-    setFollowBusyUsername(profile.username);
+    followBusy.add(profile.username);
     try {
       const activeOrPending = profile.is_following || profile.follow_requested;
       const status = await apiFetch<FollowStatus>(
@@ -261,7 +262,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to update follow status");
     } finally {
-      setFollowBusyUsername(null);
+      followBusy.remove(profile.username);
     }
   }
 
@@ -284,7 +285,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
 
   async function acceptRequest(username: string) {
     setError(null);
-    setFollowBusyUsername(username);
+    followBusy.add(username);
     try {
       await apiFetch<FollowStatus>(
         `/api/proxy/community/follow-requests/${encodeURIComponent(username)}/accept`,
@@ -294,13 +295,13 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to accept follow request");
     } finally {
-      setFollowBusyUsername(null);
+      followBusy.remove(username);
     }
   }
 
   async function declineRequest(username: string) {
     setError(null);
-    setFollowBusyUsername(username);
+    followBusy.add(username);
     try {
       await apiFetch(
         `/api/proxy/community/follow-requests/${encodeURIComponent(username)}/decline`,
@@ -310,7 +311,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to decline follow request");
     } finally {
-      setFollowBusyUsername(null);
+      followBusy.remove(username);
     }
   }
 
@@ -452,7 +453,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                 const isMovie = ev.movie !== null;
                 const poster = tmdbImageUrl(
                   ev.movie?.poster_path || ev.show?.poster_path,
-                  "w342"
+                  "w185"
                 );
                 const targetHref = ev.movie
                   ? `/movies/${ev.movie.id}`
@@ -569,7 +570,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                       profile={member}
                       isSelf={false}
                       canFollow
-                      busy={followBusyUsername === member.username}
+                      busy={followBusy.has(member.username)}
                       onToggleFollow={toggleFollow}
                       onAcceptRequest={acceptRequest}
                       onDeclineRequest={declineRequest}
@@ -603,7 +604,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                     {notifs.map((n) => {
                       const actor = n.actor;
                       const actorName = actor ? actor.display_name || actor.username : "Member";
-                      const busy = actor ? followBusyUsername === actor.username : false;
+                      const busy = actor ? followBusy.has(actor.username) : false;
                       return (
                         <div
                           key={n.id}
@@ -751,7 +752,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                     profile={member}
                     isSelf={user?.username === member.username}
                     canFollow={Boolean(user)}
-                    busy={followBusyUsername === member.username}
+                    busy={followBusy.has(member.username)}
                     onToggleFollow={toggleFollow}
                     onAcceptRequest={acceptRequest}
                     onDeclineRequest={declineRequest}

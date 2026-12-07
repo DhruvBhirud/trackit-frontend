@@ -37,6 +37,7 @@ import {
   User,
   WatchlistItem,
 } from "@/lib/api/client";
+import { useBusySet } from "@/lib/hooks/useBusySet";
 
 type ProfileTab = "shows" | "movies" | "watchlist" | "followers" | "following";
 
@@ -102,7 +103,7 @@ export default function UserProfilePage() {
     emptyPage
   );
   const [loadingFollowing, setLoadingFollowing] = useState(false);
-  const [cardBusyUsername, setCardBusyUsername] = useState<string | null>(null);
+  const cardBusy = useBusySet<string>();
   const [confirmRemoveFollower, setConfirmRemoveFollower] =
     useState<CommunityUserSummary | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
@@ -325,7 +326,7 @@ export default function UserProfilePage() {
 
   async function toggleCardFollow(target: CommunityUserSummary) {
     if (!viewer) return;
-    setCardBusyUsername(target.username);
+    cardBusy.add(target.username);
     try {
       const activeOrPending = target.is_following || target.follow_requested;
       const status = await apiFetch<FollowStatus>(
@@ -347,7 +348,7 @@ export default function UserProfilePage() {
       setFollowersData((prev) => ({ ...prev, items: patch(prev.items) }));
       setFollowingData((prev) => ({ ...prev, items: patch(prev.items) }));
     } finally {
-      setCardBusyUsername(null);
+      cardBusy.remove(target.username);
     }
   }
 
@@ -1003,7 +1004,7 @@ export default function UserProfilePage() {
                         profile={member}
                         isSelf={viewer?.username === member.username}
                         canFollow={Boolean(viewer)}
-                        busy={cardBusyUsername === member.username}
+                        busy={cardBusy.has(member.username)}
                         onToggleFollow={toggleCardFollow}
                         onRemoveFollower={
                           isSelf ? (m) => setConfirmRemoveFollower(m) : undefined
@@ -1044,7 +1045,7 @@ export default function UserProfilePage() {
                         profile={member}
                         isSelf={viewer?.username === member.username}
                         canFollow={Boolean(viewer)}
-                        busy={cardBusyUsername === member.username}
+                        busy={cardBusy.has(member.username)}
                         onToggleFollow={toggleCardFollow}
                         onRemoveFollower={
                           isSelf ? (m) => setConfirmRemoveFollower(m) : undefined

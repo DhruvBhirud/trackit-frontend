@@ -16,6 +16,7 @@ import {
   tmdbImageUrl,
   toggleDiscoverWatchlistItem,
 } from "@/lib/api/client";
+import { useBusySet } from "@/lib/hooks/useBusySet";
 
 const WATCHED_LIMIT = 12;
 const DISCOVER_LIMIT = 12;
@@ -50,11 +51,11 @@ export default function MoviesPage() {
   const [discoverPage, setDiscoverPage] = useState(1);
   const [loadingDiscover, setLoadingDiscover] = useState(true);
 
-  const [importingId, setImportingId] = useState<number | null>(null);
-  const [markingId, setMarkingId] = useState<number | null>(null);
-  const [watchlistBusyId, setWatchlistBusyId] = useState<number | null>(null);
+  const importing = useBusySet<number>();
+  const marking = useBusySet<number>();
+  const watchlistBusy = useBusySet<string>();
   const [watchedDiscoverIds, setWatchedDiscoverIds] = useState<Set<number>>(new Set());
-  const [busyMovieId, setBusyMovieId] = useState<number | null>(null);
+  const busyMovies = useBusySet<number>();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -126,17 +127,17 @@ export default function MoviesPage() {
   }
 
   async function logRewatch(movieId: number) {
-    setBusyMovieId(movieId);
+    busyMovies.add(movieId);
     try {
       await apiFetch(`/api/proxy/tracking/movies/${movieId}/watch`, { method: "POST" });
       await refreshWatched();
     } finally {
-      setBusyMovieId(null);
+      busyMovies.remove(movieId);
     }
   }
 
   async function importMovieInPlace(item: SearchResult) {
-    setImportingId(item.tmdb_id);
+    importing.add(item.tmdb_id);
     setError(null);
     setNotice(null);
     try {
@@ -160,12 +161,12 @@ export default function MoviesPage() {
           : "Failed to import movie"
       );
     } finally {
-      setImportingId(null);
+      importing.remove(item.tmdb_id);
     }
   }
 
   async function markMovieWatchedShortcut(item: SearchResult) {
-    setMarkingId(item.tmdb_id);
+    marking.add(item.tmdb_id);
     setError(null);
     setNotice(null);
     try {
@@ -196,7 +197,7 @@ export default function MoviesPage() {
           : "Failed to mark movie as watched"
       );
     } finally {
-      setMarkingId(null);
+      marking.remove(item.tmdb_id);
     }
   }
 
@@ -205,7 +206,8 @@ export default function MoviesPage() {
     currentWlId: number | null | undefined,
     title: string
   ) {
-    setWatchlistBusyId(movieId);
+    const busyKey = `watched-${movieId}`;
+    watchlistBusy.add(busyKey);
     setError(null);
     setNotice(null);
     try {
@@ -234,12 +236,13 @@ export default function MoviesPage() {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to update watchlist");
     } finally {
-      setWatchlistBusyId(null);
+      watchlistBusy.remove(busyKey);
     }
   }
 
   async function toggleDiscoverMovieWatchlist(item: SearchResult) {
-    setWatchlistBusyId(item.tmdb_id);
+    const busyKey = `discover-${item.tmdb_id}`;
+    watchlistBusy.add(busyKey);
     setError(null);
     setNotice(null);
     try {
@@ -264,7 +267,7 @@ export default function MoviesPage() {
           : "Failed to update watchlist"
       );
     } finally {
-      setWatchlistBusyId(null);
+      watchlistBusy.remove(busyKey);
     }
   }
 
@@ -404,17 +407,17 @@ export default function MoviesPage() {
                         <button
                           type="button"
                           onClick={() => logRewatch(movie.id)}
-                          disabled={busyMovieId === movie.id}
+                          disabled={busyMovies.has(movie.id)}
                           className="flex-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-indigo-600 hover:text-white disabled:opacity-50"
                         >
-                          {busyMovieId === movie.id ? "Logging..." : "+ Log Rewatch"}
+                          {busyMovies.has(movie.id) ? "Logging..." : "+ Log Rewatch"}
                         </button>
                         <button
                           type="button"
                           onClick={() =>
                             toggleWatchedMovieWatchlist(movie.id, watchlist_id, movie.title)
                           }
-                          disabled={watchlistBusyId === movie.id}
+                          disabled={watchlistBusy.has(`watched-${movie.id}`)}
                           title={watchlist_id ? "Remove from watchlist" : "Add to watchlist"}
                           className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
                             watchlist_id
@@ -494,10 +497,10 @@ export default function MoviesPage() {
                 <DiscoverCard
                   key={item.tmdb_id}
                   item={item}
-                  importing={importingId === item.tmdb_id}
-                  marking={markingId === item.tmdb_id}
+                  importing={importing.has(item.tmdb_id)}
+                  marking={marking.has(item.tmdb_id)}
                   watched={watchedDiscoverIds.has(item.tmdb_id)}
-                  watchlistBusy={watchlistBusyId === item.tmdb_id}
+                  watchlistBusy={watchlistBusy.has(`discover-${item.tmdb_id}`)}
                   onImport={importMovieInPlace}
                   onMarkShortcut={markMovieWatchedShortcut}
                   onToggleWatchlist={toggleDiscoverMovieWatchlist}

@@ -37,6 +37,7 @@ import {
   toggleDiscoverWatchlistItem,
   UnreadCounts,
 } from "@/lib/api/client";
+import { useBusySet } from "@/lib/hooks/useBusySet";
 import { useAuth } from "./AuthProvider";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FollowButton } from "./FollowButton";
@@ -68,9 +69,9 @@ export function Navbar() {
   const [totalResults, setTotalResults] = useState(0);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [importingKey, setImportingKey] = useState<string | null>(null);
-  const [markingKey, setMarkingKey] = useState<string | null>(null);
-  const [watchlistBusyKey, setWatchlistBusyKey] = useState<string | null>(null);
+  const importing = useBusySet<string>();
+  const marking = useBusySet<string>();
+  const watchlistBusy = useBusySet<string>();
   const [watchedKeys, setWatchedKeys] = useState<Set<string>>(new Set());
   const [confirmShow, setConfirmShow] = useState<SearchResult | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -81,7 +82,7 @@ export function Navbar() {
   const [loadingNotifs, setLoadingNotifs] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
-  const [notifBusyActor, setNotifBusyActor] = useState<string | null>(null);
+  const notifBusy = useBusySet<string>();
 
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const moreContainerRef = useRef<HTMLDivElement | null>(null);
@@ -232,7 +233,7 @@ export function Navbar() {
   }
 
   async function acceptNotifRequest(username: string) {
-    setNotifBusyActor(username);
+    notifBusy.add(username);
     try {
       await apiFetch<FollowStatus>(
         `/api/proxy/community/follow-requests/${encodeURIComponent(username)}/accept`,
@@ -245,12 +246,12 @@ export function Navbar() {
       setUnreadCount(refreshed.unread_count);
       setPendingRequestsCount(refreshed.pending_requests_count);
     } finally {
-      setNotifBusyActor(null);
+      notifBusy.remove(username);
     }
   }
 
   async function declineNotifRequest(username: string) {
-    setNotifBusyActor(username);
+    notifBusy.add(username);
     try {
       await apiFetch(
         `/api/proxy/community/follow-requests/${encodeURIComponent(username)}/decline`,
@@ -263,12 +264,12 @@ export function Navbar() {
       setUnreadCount(refreshed.unread_count);
       setPendingRequestsCount(refreshed.pending_requests_count);
     } finally {
-      setNotifBusyActor(null);
+      notifBusy.remove(username);
     }
   }
 
   async function toggleNotifFollow(username: string, currentlyFollowing: boolean) {
-    setNotifBusyActor(username);
+    notifBusy.add(username);
     try {
       const res = await apiFetch<FollowStatus>(
         `/api/proxy/community/users/${encodeURIComponent(username)}/follow`,
@@ -291,7 +292,7 @@ export function Navbar() {
         )
       );
     } finally {
-      setNotifBusyActor(null);
+      notifBusy.remove(username);
     }
   }
 
@@ -312,7 +313,7 @@ export function Navbar() {
 
   async function importInPlace(item: SearchResult) {
     const key = `${item.media_type}-${item.tmdb_id}`;
-    setImportingKey(key);
+    importing.add(key);
     setSearchError(null);
     setActionNotice(null);
     try {
@@ -332,13 +333,13 @@ export function Navbar() {
           : "Import failed"
       );
     } finally {
-      setImportingKey(null);
+      importing.remove(key);
     }
   }
 
   async function markMovieWatched(item: SearchResult) {
     const key = `${item.media_type}-${item.tmdb_id}`;
-    setMarkingKey(key);
+    marking.add(key);
     setSearchError(null);
     setActionNotice(null);
     try {
@@ -363,7 +364,7 @@ export function Navbar() {
           : "Failed to mark movie watched"
       );
     } finally {
-      setMarkingKey(null);
+      marking.remove(key);
     }
   }
 
@@ -372,7 +373,7 @@ export function Navbar() {
     const item = confirmShow;
     const key = `${item.media_type}-${item.tmdb_id}`;
     setConfirmBusy(true);
-    setMarkingKey(key);
+    marking.add(key);
     setSearchError(null);
     setActionNotice(null);
     try {
@@ -400,13 +401,13 @@ export function Navbar() {
       setConfirmShow(null);
     } finally {
       setConfirmBusy(false);
-      setMarkingKey(null);
+      marking.remove(key);
     }
   }
 
   async function toggleSearchWatchlist(item: SearchResult) {
     const key = `${item.media_type}-${item.tmdb_id}`;
-    setWatchlistBusyKey(key);
+    watchlistBusy.add(key);
     setSearchError(null);
     setActionNotice(null);
     try {
@@ -432,7 +433,7 @@ export function Navbar() {
           : "Failed to update watchlist"
       );
     } finally {
-      setWatchlistBusyKey(null);
+      watchlistBusy.remove(key);
     }
   }
 
@@ -702,11 +703,11 @@ export function Navbar() {
                                 <button
                                   type="button"
                                   onClick={() => importInPlace(item)}
-                                  disabled={importingKey === key || markingKey === key}
+                                  disabled={importing.has(key) || marking.has(key)}
                                   className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
                                 >
                                   <Download className="h-3 w-3" />
-                                  {importingKey === key ? "..." : "Import"}
+                                  {importing.has(key) ? "..." : "Import"}
                                 </button>
                               )}
 
@@ -714,9 +715,9 @@ export function Navbar() {
                                 type="button"
                                 onClick={() => toggleSearchWatchlist(item)}
                                 disabled={
-                                  importingKey === key ||
-                                  markingKey === key ||
-                                  watchlistBusyKey === key
+                                  importing.has(key) ||
+                                  marking.has(key) ||
+                                  watchlistBusy.has(key)
                                 }
                                 title={
                                   item.watchlist_id
@@ -743,7 +744,7 @@ export function Navbar() {
                                     ? markMovieWatched(item)
                                     : setConfirmShow(item)
                                 }
-                                disabled={importingKey === key || markingKey === key}
+                                disabled={importing.has(key) || marking.has(key)}
                                 className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
                                   watched
                                     ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300"
@@ -753,12 +754,12 @@ export function Navbar() {
                                 {item.media_type === "movie" ? (
                                   <>
                                     <Check className="h-3 w-3" />
-                                    {markingKey === key ? "..." : watched ? "Watched" : "Watch"}
+                                    {marking.has(key) ? "..." : watched ? "Watched" : "Watch"}
                                   </>
                                 ) : (
                                   <>
                                     <CheckCheck className="h-3 w-3" />
-                                    {markingKey === key ? "..." : watched ? "All" : "Mark All"}
+                                    {marking.has(key) ? "..." : watched ? "All" : "Mark All"}
                                   </>
                                 )}
                               </button>
@@ -852,7 +853,7 @@ export function Navbar() {
                             const actorName = actor
                               ? actor.display_name || actor.username
                               : "Someone";
-                            const busy = actor ? notifBusyActor === actor.username : false;
+                            const busy = actor ? notifBusy.has(actor.username) : false;
 
                             return (
                               <div

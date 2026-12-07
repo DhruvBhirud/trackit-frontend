@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
 import { apiFetch, PaginatedResponse, tmdbImageUrl, WatchlistItem } from "@/lib/api/client";
+import { useBusySet } from "@/lib/hooks/useBusySet";
 
 const WATCHLIST_LIMIT = 12;
 
@@ -25,7 +26,7 @@ export default function WatchlistPage() {
   const [typeFilter, setTypeFilter] = useState<"all" | "movie" | "show">("all");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const busyItems = useBusySet<number>();
   const [confirmShowItem, setConfirmShowItem] = useState<WatchlistItem | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
 
@@ -68,12 +69,12 @@ export default function WatchlistPage() {
 
   async function markMovieWatched(item: WatchlistItem) {
     if (!item.movie) return;
-    setBusyId(item.id);
+    busyItems.add(item.id);
     try {
       await apiFetch(`/api/proxy/tracking/movies/${item.movie.id}/watch`, { method: "POST" });
       await refreshList();
     } finally {
-      setBusyId(null);
+      busyItems.remove(item.id);
     }
   }
 
@@ -204,11 +205,11 @@ export default function WatchlistPage() {
                       {item.movie && (
                         <button
                           onClick={() => markMovieWatched(item)}
-                          disabled={busyId === item.id}
+                          disabled={busyItems.has(item.id)}
                           className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
                         >
                           <Check className="h-3 w-3 shrink-0" />
-                          Mark Watched
+                          {busyItems.has(item.id) ? "Saving..." : "Mark Watched"}
                         </button>
                       )}
                       {item.show && (
