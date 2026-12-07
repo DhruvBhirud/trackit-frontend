@@ -2,19 +2,55 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useState } from "react";
-import { Film, Flame, Search as SearchIcon, Tv, X } from "lucide-react";
+import { Film, Flame, Search as SearchIcon, SlidersHorizontal, Sparkles, Tv, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DiscoverCard } from "@/components/DiscoverCard";
 import { Pagination } from "@/components/Pagination";
 import {
   apiFetch,
   ApiError,
+  CatalogGenres,
   PaginatedResponse,
   SearchResult,
   toggleDiscoverWatchlistItem,
 } from "@/lib/api/client";
 
 const SECTION_LIMIT = 9;
+
+const COUNTRY_OPTIONS = [
+  { code: "IN", label: "India" },
+  { code: "US", label: "United States" },
+  { code: "GB", label: "United Kingdom" },
+  { code: "KR", label: "South Korea" },
+  { code: "JP", label: "Japan" },
+  { code: "FR", label: "France" },
+  { code: "ES", label: "Spain" },
+  { code: "DE", label: "Germany" },
+  { code: "CA", label: "Canada" },
+  { code: "AU", label: "Australia" },
+];
+
+const THEME_OPTIONS = [
+  { value: "holiday", label: "Holiday" },
+  { value: "christmas", label: "Christmas" },
+  { value: "halloween", label: "Halloween" },
+  { value: "independence day", label: "Independence Day" },
+  { value: "patriotic", label: "Patriotic" },
+  { value: "superhero", label: "Superhero" },
+  { value: "time travel", label: "Time Travel" },
+  { value: "true crime", label: "True Crime" },
+  { value: "heist", label: "Heist" },
+  { value: "zombie", label: "Zombie" },
+];
+
+const QUICK_CATEGORY_CHIPS = [
+  "Horror movies",
+  "Holiday movies",
+  "Independence Day movies India",
+  "Korean thriller shows",
+  "Hindi comedy movies",
+  "Sci-Fi",
+];
 
 function emptyPage(): PaginatedResponse<SearchResult> {
   return {
@@ -33,7 +69,12 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
 
   const [queryInput, setQueryInput] = useState(urlQuery);
   const [mediaType, setMediaType] = useState<"multi" | "tv" | "movie">("multi");
-  const [category, setCategory] = useState<"trending" | "popular">("trending");
+  const [category, setCategory] = useState<"trending" | "popular" | "top_rated">("trending");
+  const [genres, setGenres] = useState<CatalogGenres>({ movie: [], tv: [] });
+  const [selectedGenre, setSelectedGenre] = useState("");
+  const [selectedCountry, setSelectedCountry] = useState("");
+  const [selectedTheme, setSelectedTheme] = useState("");
+  const [selectedSort, setSelectedSort] = useState<"" | "popular" | "top_rated" | "newest">("");
 
   const [tvPage, setTvPage] = useState(1);
   const [moviePage, setMoviePage] = useState(1);
@@ -55,13 +96,44 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
   const showTvSection = mediaType !== "movie";
   const showMoviesSection = mediaType !== "tv";
   const isSearchMode = activeQuery !== null;
+  const hasBrowseFilters = Boolean(
+    selectedGenre || selectedCountry || selectedTheme || selectedSort
+  );
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<CatalogGenres>("/api/proxy/catalog/genres")
+      .then((data) => {
+        if (active) setGenres(data);
+      })
+      .catch(() => {
+        // Keep empty list if unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function buildDiscoverUrl(type: "tv" | "movie", pageNum: number) {
+    const params = new URLSearchParams({
+      media_type: type,
+      category,
+      page: String(pageNum),
+      limit: String(SECTION_LIMIT),
+    });
+    if (selectedGenre) params.set("genre", selectedGenre);
+    if (selectedCountry) params.set("country", selectedCountry);
+    if (selectedTheme) params.set("theme", selectedTheme);
+    if (selectedSort) params.set("sort", selectedSort);
+    return `/api/proxy/catalog/discover?${params.toString()}`;
+  }
 
   useEffect(() => {
     if (!showTvSection) return;
     let active = true;
     const url = activeQuery
       ? `/api/proxy/catalog/search?q=${encodeURIComponent(activeQuery)}&media_type=tv&page=${tvPage}&limit=${SECTION_LIMIT}`
-      : `/api/proxy/catalog/discover?media_type=tv&category=${category}&page=${tvPage}&limit=${SECTION_LIMIT}`;
+      : buildDiscoverUrl("tv", tvPage);
     apiFetch<PaginatedResponse<SearchResult>>(url)
       .then((data) => {
         if (active) setTvData(data);
@@ -75,14 +147,24 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     return () => {
       active = false;
     };
-  }, [showTvSection, activeQuery, category, tvPage]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    showTvSection,
+    activeQuery,
+    category,
+    tvPage,
+    selectedGenre,
+    selectedCountry,
+    selectedTheme,
+    selectedSort,
+  ]);
 
   useEffect(() => {
     if (!showMoviesSection) return;
     let active = true;
     const url = activeQuery
       ? `/api/proxy/catalog/search?q=${encodeURIComponent(activeQuery)}&media_type=movie&page=${moviePage}&limit=${SECTION_LIMIT}`
-      : `/api/proxy/catalog/discover?media_type=movie&category=${category}&page=${moviePage}&limit=${SECTION_LIMIT}`;
+      : buildDiscoverUrl("movie", moviePage);
     apiFetch<PaginatedResponse<SearchResult>>(url)
       .then((data) => {
         if (active) setMovieData(data);
@@ -96,7 +178,40 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     return () => {
       active = false;
     };
-  }, [showMoviesSection, activeQuery, category, moviePage]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    showMoviesSection,
+    activeQuery,
+    category,
+    moviePage,
+    selectedGenre,
+    selectedCountry,
+    selectedTheme,
+    selectedSort,
+  ]);
+
+  function resetBrowsePagesAndLoading() {
+    setTvPage(1);
+    setMoviePage(1);
+    if (showTvSection) setLoadingTv(true);
+    if (showMoviesSection) setLoadingMovie(true);
+  }
+
+  function clearBrowseFilters() {
+    setSelectedGenre("");
+    setSelectedCountry("");
+    setSelectedTheme("");
+    setSelectedSort("");
+    resetBrowsePagesAndLoading();
+  }
+
+  function runQuickSearch(chipQuery: string) {
+    setQueryInput(chipQuery);
+    setError(null);
+    setNotice(null);
+    resetBrowsePagesAndLoading();
+    router.push(`/search?q=${encodeURIComponent(chipQuery)}`);
+  }
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
@@ -262,61 +377,132 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     }
   }
 
-  const categoryLabel = category === "trending" ? "Trending" : "Popular";
+  const genreOptions = (() => {
+    const rawList =
+      mediaType === "movie"
+        ? genres.movie
+        : mediaType === "tv"
+          ? genres.tv
+          : [...genres.movie, ...genres.tv];
+    const seen = new Set<string>();
+    const names: string[] = [];
+    for (const g of rawList) {
+      if (!seen.has(g.name)) {
+        seen.add(g.name);
+        names.push(g.name);
+      }
+    }
+    return names.sort((a, b) => a.localeCompare(b));
+  })();
+
+  const categoryLabel = hasBrowseFilters
+    ? "Filtered"
+    : category === "trending"
+      ? "Trending"
+      : category === "top_rated"
+        ? "Top Rated"
+        : "Popular";
+
+  const activeFilterSummary = [
+    selectedGenre,
+    selectedCountry ? COUNTRY_OPTIONS.find((c) => c.code === selectedCountry)?.label : "",
+    selectedTheme ? THEME_OPTIONS.find((t) => t.value === selectedTheme)?.label : "",
+    selectedSort ? selectedSort.replace("_", " ") : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const hideEmptyTvInSearch =
+    isSearchMode &&
+    mediaType === "multi" &&
+    !loadingTv &&
+    !loadingMovie &&
+    tvData.total === 0 &&
+    movieData.total > 0;
+  const hideEmptyMoviesInSearch =
+    isSearchMode &&
+    mediaType === "multi" &&
+    !loadingTv &&
+    !loadingMovie &&
+    movieData.total === 0 &&
+    tvData.total > 0;
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold text-white">Discover Movies &amp; Shows</h1>
         <p className="text-sm text-slate-400">
-          Browse trending and popular titles or search TMDB to import and track.
+          Search by title or category (like holiday movies, horror, or Indian cinema), or filter TMDB below.
         </p>
       </div>
 
-      <form onSubmit={onSearch} className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
-          <SearchIcon className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={queryInput}
-            onChange={(e) => setQueryInput(e.target.value)}
-            placeholder="Search Breaking Bad, Dune, Game of Thrones..."
-            className="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-10 pr-9 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
-          />
-          {queryInput && (
+      <div className="space-y-3">
+        <form onSubmit={onSearch} className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <SearchIcon className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={queryInput}
+              onChange={(e) => setQueryInput(e.target.value)}
+              placeholder="Search Breaking Bad, horror movies, holiday, independence day movies india..."
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-10 pr-9 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+            />
+            {queryInput && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                title="Clear search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <select
+            value={mediaType}
+            onChange={(e) => {
+              const nextType = e.target.value as "multi" | "tv" | "movie";
+              setTvPage(1);
+              setMoviePage(1);
+              if (nextType !== "movie") setLoadingTv(true);
+              if (nextType !== "tv") setLoadingMovie(true);
+              setMediaType(nextType);
+            }}
+            className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+          >
+            <option value="multi">All (Movies &amp; Shows)</option>
+            <option value="tv">TV Shows</option>
+            <option value="movie">Movies</option>
+          </select>
+          <button
+            type="submit"
+            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
+          >
+            Search
+          </button>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400">
+            <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+            Try:
+          </span>
+          {QUICK_CATEGORY_CHIPS.map((chip) => (
             <button
+              key={chip}
               type="button"
-              onClick={clearSearch}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-              title="Clear search"
+              onClick={() => runQuickSearch(chip)}
+              className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                activeQuery?.toLowerCase() === chip.toLowerCase()
+                  ? "border-indigo-500 bg-indigo-600/20 text-indigo-200"
+                  : "border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-700 hover:text-white"
+              }`}
             >
-              <X className="h-4 w-4" />
+              {chip}
             </button>
-          )}
+          ))}
         </div>
-        <select
-          value={mediaType}
-          onChange={(e) => {
-            const nextType = e.target.value as "multi" | "tv" | "movie";
-            setTvPage(1);
-            setMoviePage(1);
-            if (nextType !== "movie") setLoadingTv(true);
-            if (nextType !== "tv") setLoadingMovie(true);
-            setMediaType(nextType);
-          }}
-          className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
-        >
-          <option value="multi">All (Movies &amp; Shows)</option>
-          <option value="tv">TV Shows</option>
-          <option value="movie">Movies</option>
-        </select>
-        <button
-          type="submit"
-          className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-500"
-        >
-          Search
-        </button>
-      </form>
+      </div>
 
       {error && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
@@ -329,50 +515,145 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Flame className="h-5 w-5 shrink-0 text-amber-400" />
-          <span className="break-words text-sm font-medium text-slate-300">
-            {isSearchMode
-              ? `Search results for "${activeQuery}"`
-              : `Showing ${category.toLowerCase()} titles`}
-          </span>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <Flame className="h-5 w-5 shrink-0 text-amber-400" />
+            <span className="break-words text-sm font-medium text-slate-300">
+              {isSearchMode
+                ? `Search results for "${activeQuery}"`
+                : hasBrowseFilters
+                  ? `Discover filters: ${activeFilterSummary}`
+                  : `Showing ${category.replace("_", " ")} titles`}
+            </span>
+          </div>
+
+          {isSearchMode ? (
+            <button
+              onClick={clearSearch}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            >
+              Back to browse
+            </button>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: "trending", label: "Trending" },
+                  { id: "popular", label: "Popular" },
+                  { id: "top_rated", label: "Top Rated" },
+                ] as const
+              ).map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => {
+                    resetBrowsePagesAndLoading();
+                    setCategory(cat.id);
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    category === cat.id && !selectedSort
+                      ? "bg-indigo-600 text-white"
+                      : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {isSearchMode ? (
-          <button
-            onClick={clearSearch}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
-          >
-            Back to {category}
-          </button>
-        ) : (
-          <div className="flex gap-2">
-            {(["trending", "popular"] as const).map((cat) => (
+        {!isSearchMode && (
+          <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-slate-800/80 bg-slate-900/50 p-3">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400" />
+              Filters
+            </span>
+
+            <select
+              aria-label="Filter by genre"
+              value={selectedGenre}
+              onChange={(e) => {
+                resetBrowsePagesAndLoading();
+                setSelectedGenre(e.target.value);
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500"
+            >
+              <option value="">All Genres</option>
+              {genreOptions.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by country"
+              value={selectedCountry}
+              onChange={(e) => {
+                resetBrowsePagesAndLoading();
+                setSelectedCountry(e.target.value);
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500"
+            >
+              <option value="">All Countries</option>
+              {COUNTRY_OPTIONS.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by theme"
+              value={selectedTheme}
+              onChange={(e) => {
+                resetBrowsePagesAndLoading();
+                setSelectedTheme(e.target.value);
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500"
+            >
+              <option value="">All Themes</option>
+              {THEME_OPTIONS.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Sort discover results"
+              value={selectedSort}
+              onChange={(e) => {
+                resetBrowsePagesAndLoading();
+                setSelectedSort(
+                  e.target.value as "" | "popular" | "top_rated" | "newest"
+                );
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-indigo-500"
+            >
+              <option value="">Default Order</option>
+              <option value="popular">Most Popular</option>
+              <option value="top_rated">Highest Rated</option>
+              <option value="newest">Newest Releases</option>
+            </select>
+
+            {hasBrowseFilters && (
               <button
-                key={cat}
-                onClick={() => {
-                  setTvPage(1);
-                  setMoviePage(1);
-                  if (showTvSection) setLoadingTv(true);
-                  if (showMoviesSection) setLoadingMovie(true);
-                  setCategory(cat);
-                }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition ${
-                  category === cat
-                    ? "bg-indigo-600 text-white"
-                    : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                }`}
+                type="button"
+                onClick={clearBrowseFilters}
+                className="ml-auto inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700 hover:text-white"
               >
-                {cat}
+                <X className="h-3 w-3" />
+                Reset filters
               </button>
-            ))}
+            )}
           </div>
         )}
       </div>
 
       <div className="space-y-10">
-        {showTvSection && (
+        {showTvSection && !hideEmptyTvInSearch && (
           <section className="space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
               <div className="flex items-center gap-2">
@@ -425,7 +706,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
           </section>
         )}
 
-        {showMoviesSection && (
+        {showMoviesSection && !hideEmptyMoviesInSearch && (
           <section className="space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
               <div className="flex items-center gap-2">

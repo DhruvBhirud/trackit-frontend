@@ -24,6 +24,14 @@ export type Rating = components["schemas"]["RatingOut"];
 export type SearchResult = components["schemas"]["SearchResultItem"] & {
   watchlist_id?: number | null;
 };
+export interface CatalogGenre {
+  id: number;
+  name: string;
+}
+export interface CatalogGenres {
+  movie: CatalogGenre[];
+  tv: CatalogGenre[];
+}
 export type UserStats = components["schemas"]["UserStatsOut"];
 export type OAuthClient = components["schemas"]["OAuthClientOut"];
 export type OAuthClientCreated = components["schemas"]["OAuthClientCreatedOut"];

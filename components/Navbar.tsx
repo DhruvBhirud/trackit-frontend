@@ -561,7 +561,7 @@ export function Navbar() {
                       setDropdownOpen(true);
                     }
                   }}
-                  placeholder="Search shows & movies..."
+                  placeholder="Search titles or categories..."
                   className="w-full rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-44 sm:pl-7 sm:pr-6 sm:text-xs md:w-52 lg:w-32 xl:w-44"
                 />
                 {searchQuery && (
