@@ -2,6 +2,8 @@ import type { components } from "./schema";
 
 export type User = components["schemas"]["UserOut"] & {
   is_private?: boolean;
+  has_custom_tmdb_api_key?: boolean;
+  tmdb_api_key_masked?: string | null;
 };
 export type Movie = components["schemas"]["MovieOut"];
 export type Show = components["schemas"]["ShowOut"];

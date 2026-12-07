@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   LogOut,
   Search,
+  Settings,
   Tv,
   User as UserIcon,
   Users,
@@ -54,6 +55,7 @@ const moreNavItems = [
   { href: "/stats", label: "Watch Stats", icon: BarChart3 },
   { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },
   { href: "/settings/api-apps", label: "API Apps", icon: KeyRound },
+  { href: "/settings/tmdb", label: "TMDB API Key", icon: Settings },
   { href: "/activate", label: "Activate Device", icon: Tv },
 ];
 
