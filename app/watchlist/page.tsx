@@ -160,7 +160,7 @@ export default function WatchlistPage() {
               const title = item.movie?.title || item.show?.name || `Item #${item.id}`;
               const poster = tmdbImageUrl(
                 item.movie?.poster_path || item.show?.poster_path,
-                "w342"
+                "w185"
               );
               const href = item.movie
                 ? `/movies/${item.movie.id}`

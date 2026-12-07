@@ -11,6 +11,7 @@ import { RatingBar } from "@/components/RatingBar";
 import { WhereToWatch } from "@/components/WhereToWatch";
 import {
   apiFetch,
+  apiFetchCached,
   ApiError,
   Episode,
   ShowDetail,
@@ -57,15 +58,8 @@ export default function ShowDetailPage() {
 
   useEffect(() => {
     let active = true;
-    const showPromise = apiFetch<ShowDetail>(`/api/proxy/catalog/shows/${showId}`);
-    const progPromise = user
-      ? apiFetch<ShowProgress>(`/api/proxy/tracking/shows/${showId}/progress`).catch(
-          () => null
-        )
-      : Promise.resolve(null);
-
-    Promise.all([showPromise, progPromise])
-      .then(([showData, prog]) => {
+    apiFetchCached<ShowDetail>(`/api/proxy/catalog/shows/${showId}`, 120_000)
+      .then((showData) => {
         if (!active) return;
         setShow(showData);
         const nonSpecial = showData.seasons.filter((s) => s.tmdb_season_number > 0);
@@ -76,15 +70,26 @@ export default function ShowDetailPage() {
               : nonSpecial[0].tmdb_season_number
           );
         }
-        if (prog) {
-          setProgress(prog);
-          setWatchedEpisodeIds(new Set(prog.watched_episode_ids || []));
-        }
       })
       .finally(() => {
         if (active) setLoading(false);
       });
 
+    return () => {
+      active = false;
+    };
+  }, [showId]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    apiFetch<ShowProgress>(`/api/proxy/tracking/shows/${showId}/progress`)
+      .then((prog) => {
+        if (!active) return;
+        setProgress(prog);
+        setWatchedEpisodeIds(new Set(prog.watched_episode_ids || []));
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -292,7 +297,7 @@ export default function ShowDetailPage() {
       <div className="flex flex-col gap-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6 md:flex-row">
         <div className="relative mx-auto h-64 w-44 shrink-0 overflow-hidden rounded-xl bg-slate-800 sm:h-72 sm:w-48 md:mx-0">
           {poster ? (
-            <Image src={poster} alt={show.name} fill className="object-cover" sizes="192px" />
+            <Image src={poster} alt={show.name} fill priority className="object-cover" sizes="192px" />
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-slate-500">
               No poster

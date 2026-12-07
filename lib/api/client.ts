@@ -205,31 +205,72 @@ export function formatApiErrorDetail(detail: unknown, status: number): string {
   return `Request failed (${status})`;
 }
 
+const _inflightGets = new Map<string, Promise<unknown>>();
+const _responseCache = new Map<string, { expiresAt: number; data: unknown }>();
+const _MAX_CLIENT_CACHE = 200;
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
-    ...init,
-    headers: {
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...(init?.headers || {}),
-    },
-  });
-  if (res.status === 204) {
-    return undefined as T;
+  const method = (init?.method || "GET").toUpperCase();
+  const canDedupe = method === "GET" && !init?.headers && !init?.signal;
+  if (canDedupe) {
+    const existing = _inflightGets.get(path);
+    if (existing) {
+      return existing as Promise<T>;
+    }
   }
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    const rawDetail =
-      data && typeof data === "object" && "detail" in data
-        ? (data as { detail: unknown }).detail
-        : null;
-    throw new ApiError(formatApiErrorDetail(rawDetail, res.status), res.status);
+
+  const run = async (): Promise<T> => {
+    const res = await fetch(path, {
+      ...init,
+      headers: {
+        ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        ...(init?.headers || {}),
+      },
+    });
+    if (res.status === 204) {
+      return undefined as T;
+    }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const rawDetail =
+        data && typeof data === "object" && "detail" in data
+          ? (data as { detail: unknown }).detail
+          : null;
+      throw new ApiError(formatApiErrorDetail(rawDetail, res.status), res.status);
+    }
+    return data as T;
+  };
+
+  if (canDedupe) {
+    const promise = run().finally(() => {
+      _inflightGets.delete(path);
+    });
+    _inflightGets.set(path, promise);
+    return promise;
   }
-  return data as T;
+  return run();
+}
+
+export async function apiFetchCached<T>(path: string, ttlMs = 120_000): Promise<T> {
+  const now = Date.now();
+  const cached = _responseCache.get(path);
+  if (cached && now < cached.expiresAt) {
+    return cached.data as T;
+  }
+  const data = await apiFetch<T>(path);
+  if (_responseCache.size >= _MAX_CLIENT_CACHE) {
+    const firstKey = _responseCache.keys().next().value;
+    if (firstKey !== undefined) {
+      _responseCache.delete(firstKey);
+    }
+  }
+  _responseCache.set(path, { expiresAt: now + ttlMs, data });
+  return data;
 }
 
 export function tmdbImageUrl(
   path: string | null | undefined,
-  size: "w92" | "w342" | "w500" | "w780" | "w1280" = "w500"
+  size: "w92" | "w185" | "w342" | "w500" | "w780" | "w1280" = "w500"
 ): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;

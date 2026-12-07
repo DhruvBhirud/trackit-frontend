@@ -349,7 +349,7 @@ export default function MoviesPage() {
           <>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {myMoviesData.items.map(({ movie, plays, rating, watchlist_id }) => {
-                const poster = tmdbImageUrl(movie.poster_path, "w342");
+                const poster = tmdbImageUrl(movie.poster_path, "w185");
                 return (
                   <div
                     key={movie.id}

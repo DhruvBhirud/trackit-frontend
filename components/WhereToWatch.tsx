@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, Globe, PlayCircle } from "lucide-react";
 import {
-  apiFetch,
+  apiFetchCached,
   tmdbImageUrl,
   WatchProviderItem,
   WatchProviders,
@@ -99,7 +99,7 @@ export function WhereToWatch({ mediaType, localId, title }: WhereToWatchProps) {
         ? `/api/proxy/catalog/movies/${localId}/watch-providers?region=${encodeURIComponent(targetRegion)}`
         : `/api/proxy/catalog/shows/${localId}/watch-providers?region=${encodeURIComponent(targetRegion)}`;
 
-    apiFetch<WatchProviders>(path)
+    apiFetchCached<WatchProviders>(path, 300_000)
       .then((res) => {
         if (!active) return;
         setData(res);

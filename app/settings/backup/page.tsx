@@ -63,13 +63,20 @@ export default function BackupRestorePage() {
     };
   }, [authLoading, user]);
 
+  const activeJobId = activeJob?.job_id ?? null;
+  const activeJobRunning =
+    activeJob?.status === "queued" || activeJob?.status === "running";
+
   useEffect(() => {
-    if (!activeJob || (activeJob.status !== "queued" && activeJob.status !== "running")) {
+    if (!activeJobId || !activeJobRunning) {
       return;
     }
     const timer = setInterval(async () => {
+      if (typeof document !== "undefined" && document.hidden) {
+        return;
+      }
       try {
-        const res = await fetch(`/api/proxy/backup/jobs/${activeJob.job_id}`, {
+        const res = await fetch(`/api/proxy/backup/jobs/${activeJobId}`, {
           cache: "no-store",
         });
         if (!res.ok) return;
@@ -84,9 +91,9 @@ export default function BackupRestorePage() {
       } catch {
         // Ignore transient poll errors
       }
-    }, 1500);
+    }, 2500);
     return () => clearInterval(timer);
-  }, [activeJob]);
+  }, [activeJobId, activeJobRunning]);
 
   async function handleTvTimeImport(e: FormEvent) {
     e.preventDefault();

@@ -7,7 +7,7 @@ import { Bookmark, Check } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { RatingBar } from "@/components/RatingBar";
 import { WhereToWatch } from "@/components/WhereToWatch";
-import { apiFetch, ApiError, Movie, tmdbImageUrl } from "@/lib/api/client";
+import { apiFetch, apiFetchCached, ApiError, Movie, tmdbImageUrl } from "@/lib/api/client";
 
 interface MovieUserStatus {
   watched: boolean;
@@ -27,31 +27,47 @@ export default function MovieDetailPage() {
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const m = await apiFetch<Movie>(`/api/proxy/catalog/movies/${movieId}`);
-      setMovie(m);
-      if (user) {
-        const st = await apiFetch<MovieUserStatus>(
-          `/api/proxy/tracking/movies/${movieId}/status`
-        );
-        setStatus(st);
-      }
-    } finally {
-      setLoading(false);
-    }
+  const refreshStatus = useCallback(async () => {
+    if (!user) return;
+    const st = await apiFetch<MovieUserStatus>(
+      `/api/proxy/tracking/movies/${movieId}/status`
+    );
+    setStatus(st);
   }, [movieId, user]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    apiFetchCached<Movie>(`/api/proxy/catalog/movies/${movieId}`, 120_000)
+      .then((m) => {
+        if (active) setMovie(m);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [movieId]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    apiFetch<MovieUserStatus>(`/api/proxy/tracking/movies/${movieId}/status`)
+      .then((st) => {
+        if (active) setStatus(st);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [movieId, user]);
 
   async function logWatch() {
     setActionError(null);
     setActionBusy(true);
     try {
       await apiFetch(`/api/proxy/tracking/movies/${movieId}/watch`, { method: "POST" });
-      await load();
+      await refreshStatus();
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Failed to log watch");
     } finally {
@@ -74,7 +90,7 @@ export default function MovieDetailPage() {
           body: JSON.stringify({ item_type: "movie", item_id: movie.id }),
         });
       }
-      await load();
+      await refreshStatus();
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Failed to update watchlist");
     } finally {
@@ -96,7 +112,7 @@ export default function MovieDetailPage() {
       <div className="flex flex-col gap-6 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6 md:flex-row">
         <div className="relative mx-auto h-72 w-48 shrink-0 overflow-hidden rounded-xl bg-slate-800 sm:h-80 sm:w-52 md:mx-0">
           {poster ? (
-            <Image src={poster} alt={movie.title} fill className="object-cover" sizes="208px" />
+            <Image src={poster} alt={movie.title} fill priority className="object-cover" sizes="208px" />
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-slate-500">
               No poster

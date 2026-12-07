@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { apiFetch, ApiError } from "@/lib/api/client";
+import { apiFetch, ApiError, User } from "@/lib/api/client";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { refresh } = useAuth();
+  const { setUserDirect } = useAuth();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -56,7 +56,7 @@ export default function RegisterPage() {
     setDisplayName(cleanDisplayName);
     setSubmitting(true);
     try {
-      await apiFetch("/api/auth/register", {
+      const data = await apiFetch<{ user: User }>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify({
           username: cleanUsername,
@@ -65,7 +65,7 @@ export default function RegisterPage() {
           password,
         }),
       });
-      await refresh();
+      setUserDirect(data.user ?? null);
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to register");

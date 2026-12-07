@@ -7,6 +7,7 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   refresh: () => Promise<void>;
+  setUserDirect: (user: User | null) => void;
   logout: () => Promise<void>;
 }
 
@@ -14,12 +15,18 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   loading: true,
   refresh: async () => {},
+  setUserDirect: () => {},
   logout: async () => {},
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const setUserDirect = useCallback((nextUser: User | null) => {
+    setUser(nextUser);
+    setLoading(false);
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -66,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, refresh, logout }}>
+    <AuthContext.Provider value={{ user, loading, refresh, setUserDirect, logout }}>
       {children}
     </AuthContext.Provider>
   );

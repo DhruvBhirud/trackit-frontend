@@ -29,7 +29,7 @@ export function DiscoverCard({
   onToggleWatchlist,
 }: DiscoverCardProps) {
   const inWatchlist = Boolean(item.watchlist_id);
-  const poster = tmdbImageUrl(item.poster_path, "w342");
+  const poster = tmdbImageUrl(item.poster_path, "w185");
   const detailHref = item.local_id
     ? item.media_type === "movie"
       ? `/movies/${item.local_id}`

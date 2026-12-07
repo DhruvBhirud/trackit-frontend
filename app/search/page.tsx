@@ -8,6 +8,7 @@ import { DiscoverCard } from "@/components/DiscoverCard";
 import { Pagination } from "@/components/Pagination";
 import {
   apiFetch,
+  apiFetchCached,
   ApiError,
   CatalogGenres,
   PaginatedResponse,
@@ -102,7 +103,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
 
   useEffect(() => {
     let active = true;
-    apiFetch<CatalogGenres>("/api/proxy/catalog/genres")
+    apiFetchCached<CatalogGenres>("/api/proxy/catalog/genres", 600_000)
       .then((data) => {
         if (active) setGenres(data);
       })

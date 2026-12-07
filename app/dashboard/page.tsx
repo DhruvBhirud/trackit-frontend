@@ -403,7 +403,7 @@ export default function DashboardPage() {
           <>
             <div className="grid gap-4 md:grid-cols-2">
               {showsData.items.map(({ show, progress }) => {
-                const poster = tmdbImageUrl(show.poster_path, "w342");
+                const poster = tmdbImageUrl(show.poster_path, "w185");
                 const nextEp = progress.next_episode;
                 return (
                   <div

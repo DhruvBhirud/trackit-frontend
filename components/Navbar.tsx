@@ -86,6 +86,10 @@ export function Navbar() {
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
   const moreContainerRef = useRef<HTMLDivElement | null>(null);
   const notifContainerRef = useRef<HTMLDivElement | null>(null);
+  const lastUnreadPollRef = useRef<{ userId: number | null; at: number }>({
+    userId: null,
+    at: 0,
+  });
 
   async function handleLogout() {
     await logout();
@@ -126,9 +130,18 @@ export function Navbar() {
     return () => clearTimeout(timer);
   }, [searchQuery, dropdownOpen]);
 
-  // Poll unread notification/request counts when signed in or route changes
+  // Poll unread notification/request counts when signed in (throttled across navigations)
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      lastUnreadPollRef.current = { userId: null, at: 0 };
+      return;
+    }
+    const now = Date.now();
+    const sameUser = lastUnreadPollRef.current.userId === user.id;
+    if (sameUser && now - lastUnreadPollRef.current.at < 30_000) {
+      return;
+    }
+    lastUnreadPollRef.current = { userId: user.id, at: now };
     let active = true;
     apiFetch<UnreadCounts>("/api/proxy/community/notifications/unread-count")
       .then((res) => {
@@ -629,7 +642,7 @@ export function Navbar() {
                   ) : (
                     results.map((item) => {
                       const key = `${item.media_type}-${item.tmdb_id}`;
-                      const poster = tmdbImageUrl(item.poster_path, "w342");
+                      const poster = tmdbImageUrl(item.poster_path, "w185");
                       const watched = watchedKeys.has(key);
                       const detailHref = item.local_id
                         ? item.media_type === "movie"

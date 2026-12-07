@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { apiFetch, ApiError } from "@/lib/api/client";
+import { apiFetch, ApiError, User } from "@/lib/api/client";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { refresh } = useAuth();
+  const { setUserDirect } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -36,11 +36,11 @@ function LoginForm() {
     setIdentifier(cleanIdentifier);
     setSubmitting(true);
     try {
-      await apiFetch("/api/auth/login", {
+      const data = await apiFetch<{ user: User }>("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ identifier: cleanIdentifier, password }),
       });
-      await refresh();
+      setUserDirect(data.user ?? null);
       const next = searchParams.get("next") || "/dashboard";
       router.push(next);
     } catch (err) {

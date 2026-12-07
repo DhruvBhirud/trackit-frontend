@@ -50,6 +50,14 @@ async function forward(
   const upstreamCd = upstream.headers.get("content-disposition");
   if (upstreamCd) outHeaders.set("Content-Disposition", upstreamCd);
 
+  if (req.method === "GET" && upstream.ok) {
+    if (targetPath === "catalog/genres") {
+      outHeaders.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=7200");
+    } else if (!token && targetPath.startsWith("catalog/")) {
+      outHeaders.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    }
+  }
+
   return new NextResponse(bodyBytes, {
     status: upstream.status,
     headers: outHeaders,
