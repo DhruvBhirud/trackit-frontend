@@ -2,6 +2,8 @@ import type { components } from "./schema";
 
 export type User = components["schemas"]["UserOut"] & {
   is_private?: boolean;
+  notify_new_episodes?: boolean;
+  notify_movie_releases?: boolean;
   has_custom_tmdb_api_key?: boolean;
   tmdb_api_key_masked?: string | null;
 };
@@ -191,10 +193,20 @@ export interface FollowStatus {
 
 export interface CommunityNotification {
   id: number;
-  type: "new_follower" | "follow_request" | "follow_request_accepted";
+  type:
+    | "new_follower"
+    | "follow_request"
+    | "follow_request_accepted"
+    | "episode_aired"
+    | "movie_released"
+    | string;
   is_read: boolean;
   created_at: string;
   actor: CommunityUserSummary | null;
+  show?: Show | null;
+  episode?: Episode | null;
+  movie?: Movie | null;
+  release_date?: string | null;
 }
 
 export interface NotificationPage extends PaginatedResponse<CommunityNotification> {
@@ -203,6 +215,12 @@ export interface NotificationPage extends PaginatedResponse<CommunityNotificatio
 }
 
 export interface UnreadCounts {
+  unread_count: number;
+  pending_requests_count: number;
+}
+
+export interface ReleaseSyncResult {
+  created: number;
   unread_count: number;
   pending_requests_count: number;
 }

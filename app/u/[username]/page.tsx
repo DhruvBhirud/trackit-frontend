@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import {
+  Bell,
   Bookmark,
   Check,
   Film,
@@ -514,6 +515,13 @@ export default function UserProfilePage() {
                 >
                   <KeyRound className="h-3.5 w-3.5 text-indigo-400" />
                   TMDB Key
+                </Link>
+                <Link
+                  href="/settings/notifications"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 sm:w-auto"
+                >
+                  <Bell className="h-3.5 w-3.5 text-cyan-400" />
+                  Alerts
                 </Link>
                 <Link
                   href="/dashboard"

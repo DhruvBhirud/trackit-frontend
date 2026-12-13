@@ -62,6 +62,7 @@ const moreNavItems = [
   { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },
   { href: "/settings/api-apps", label: "API Apps", icon: KeyRound },
   { href: "/settings/tmdb", label: "TMDB API Key", icon: Settings },
+  { href: "/settings/notifications", label: "Notification Settings", icon: Bell },
   { href: "/activate", label: "Activate Device", icon: Tv },
 ];
 
@@ -836,6 +837,14 @@ export function Navbar() {
                               Mark all read
                             </button>
                           )}
+                          <Link
+                            href="/settings/notifications"
+                            onClick={() => setNotifOpen(false)}
+                            title="Notification settings"
+                            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                          >
+                            <Settings className="h-3.5 w-3.5" />
+                          </Link>
                           <button
                             type="button"
                             onClick={() => setNotifOpen(false)}
@@ -857,6 +866,67 @@ export function Navbar() {
                           </div>
                         ) : (
                           notifs.map((n) => {
+                            if (n.type === "episode_aired" || n.type === "movie_released") {
+                              const isEpisode = n.type === "episode_aired";
+                              const poster = tmdbImageUrl(
+                                isEpisode ? n.show?.poster_path : n.movie?.poster_path,
+                                "w92"
+                              );
+                              const href = isEpisode && n.show
+                                ? `/shows/${n.show.id}`
+                                : n.movie
+                                  ? `/movies/${n.movie.id}`
+                                  : "/calendar";
+                              const epCode = n.episode
+                                ? `S${String(n.episode.season_number).padStart(2, "0")}E${String(n.episode.episode_number).padStart(2, "0")}`
+                                : "";
+                              return (
+                                <Link
+                                  key={n.id}
+                                  href={href}
+                                  onClick={() => setNotifOpen(false)}
+                                  className={`flex items-start gap-3 px-4 py-3 transition hover:bg-slate-800/50 ${
+                                    n.is_read ? "" : "bg-indigo-500/5"
+                                  }`}
+                                >
+                                  <div className="relative h-12 w-8 shrink-0 overflow-hidden rounded bg-slate-800">
+                                    {poster ? (
+                                      <Image
+                                        src={poster}
+                                        alt=""
+                                        fill
+                                        className="object-cover"
+                                        sizes="32px"
+                                      />
+                                    ) : (
+                                      <div className="flex h-full items-center justify-center text-slate-500">
+                                        {isEpisode ? (
+                                          <Tv className="h-3.5 w-3.5" />
+                                        ) : (
+                                          <Film className="h-3.5 w-3.5" />
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="min-w-0 flex-1 text-xs leading-relaxed text-slate-300">
+                                    <p className="font-semibold text-white">
+                                      {isEpisode
+                                        ? `${n.show?.name ?? "Show"} · ${epCode}`
+                                        : n.movie?.title ?? "Watchlisted Movie"}
+                                    </p>
+                                    <p className="truncate text-[11px] text-slate-400">
+                                      {isEpisode
+                                        ? `New episode${n.episode?.name ? `: ${n.episode.name}` : " aired"}`
+                                        : "Released from your Watchlist"}
+                                    </p>
+                                  </div>
+                                  {!n.is_read && (
+                                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-indigo-400" />
+                                  )}
+                                </Link>
+                              );
+                            }
+
                             const actor = n.actor;
                             const actorName = actor
                               ? actor.display_name || actor.username
