@@ -86,6 +86,16 @@ export interface CalendarResponse {
 export type MyMovieItem = components["schemas"]["MyMovieItemOut"] & {
   watchlist_id?: number | null;
 };
+
+export interface WatchHistoryItem {
+  id: number;
+  item_type: "movie" | "episode" | string;
+  watched_at: string;
+  action: string;
+  movie: Movie | null;
+  show: Show | null;
+  episode: Episode | null;
+}
 export type WatchlistItem = components["schemas"]["WatchlistItemOut"];
 export type Rating = components["schemas"]["RatingOut"];
 export type SearchResult = components["schemas"]["SearchResultItem"] & {

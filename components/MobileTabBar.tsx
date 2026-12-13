@@ -9,6 +9,7 @@ import {
   Bookmark,
   CalendarDays,
   Film,
+  History,
   KeyRound,
   LayoutDashboard,
   Menu,
@@ -29,6 +30,7 @@ const primaryTabs = [
 
 const moreItems = [
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/history", label: "Watch History", icon: History },
   { href: "/community", label: "Community", icon: Users },
   { href: "/stats", label: "Watch Stats", icon: BarChart3 },
   { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },

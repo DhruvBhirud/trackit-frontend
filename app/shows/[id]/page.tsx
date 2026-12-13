@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Check, CheckCheck, Eye, EyeOff, Layers, ListChecks, RotateCcw, Trash2 } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Bookmark, CalendarClock, Check, CheckCheck, Eye, EyeOff, Layers, ListChecks, RotateCcw, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
@@ -49,6 +49,8 @@ export default function ShowDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [catchUpTarget, setCatchUpTarget] = useState<CatchUpTarget | null>(null);
   const [unwatchTarget, setUnwatchTarget] = useState<UnwatchTarget | null>(null);
+  const [backdateEp, setBackdateEp] = useState<Episode | null>(null);
+  const [backdateValue, setBackdateValue] = useState("");
 
   const refreshProgress = useCallback(async () => {
     if (!user) return;
@@ -112,7 +114,8 @@ export default function ShowDetailPage() {
   async function watchEpisode(
     episodeId: number,
     markPreviousInSeason: boolean,
-    markPreviousSeasons: boolean
+    markPreviousSeasons: boolean,
+    customWatchedAtIso?: string
   ) {
     setActionError(null);
     const isBulkCatchUp = markPreviousInSeason || markPreviousSeasons;
@@ -127,9 +130,11 @@ export default function ShowDetailPage() {
         body: JSON.stringify({
           mark_previous_in_season: markPreviousInSeason,
           mark_previous_seasons: markPreviousSeasons,
+          ...(customWatchedAtIso ? { watched_at: customWatchedAtIso } : {}),
         }),
       });
       setCatchUpTarget(null);
+      setBackdateEp(null);
       await refreshProgress();
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Failed to mark episode watched");
@@ -140,6 +145,23 @@ export default function ShowDetailPage() {
         busyEpisodes.remove(episodeId);
       }
     }
+  }
+
+  function openEpisodeBackdate(ep: Episode) {
+    const tzOffsetMs = new Date().getTimezoneOffset() * 60_000;
+    setBackdateValue(new Date(Date.now() - tzOffsetMs).toISOString().slice(0, 16));
+    setBackdateEp(ep);
+  }
+
+  function submitEpisodeBackdate(e: FormEvent) {
+    e.preventDefault();
+    if (!backdateEp || !backdateValue) return;
+    const parsed = new Date(backdateValue);
+    if (Number.isNaN(parsed.getTime())) {
+      setActionError("Please enter a valid date and time.");
+      return;
+    }
+    void watchEpisode(backdateEp.id, false, false, parsed.toISOString());
   }
 
   async function unwatchEpisode(episodeId: number) {
@@ -598,6 +620,15 @@ export default function ShowDetailPage() {
                             Watch
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => openEpisodeBackdate(ep)}
+                          disabled={epBusy}
+                          title="Log play with custom date"
+                          className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white disabled:opacity-50"
+                        >
+                          <CalendarClock className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     )}
                   </div>
@@ -615,6 +646,60 @@ export default function ShowDetailPage() {
           </>
         )}
       </div>
+
+      {backdateEp && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          onClick={() => {
+            if (!busy && !busyEpisodes.has(backdateEp.id)) setBackdateEp(null);
+          }}
+        >
+          <form
+            onSubmit={submitEpisodeBackdate}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
+          >
+            <h3 className="text-base font-semibold text-white">
+              Log S{backdateEp.season_number}E{backdateEp.episode_number} with Custom Date
+            </h3>
+            <p className="mt-1 text-xs text-slate-400">{backdateEp.name}</p>
+            <div className="mt-4 space-y-3">
+              <input
+                type="datetime-local"
+                required
+                value={backdateValue}
+                onChange={(e) => setBackdateValue(e.target.value)}
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+              />
+              {backdateEp.air_date && (
+                <button
+                  type="button"
+                  onClick={() => setBackdateValue(`${backdateEp.air_date!.slice(0, 10)}T20:00`)}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:bg-slate-800"
+                >
+                  Use Air Date ({backdateEp.air_date})
+                </button>
+              )}
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setBackdateEp(null)}
+                className="rounded-xl border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={busyEpisodes.has(backdateEp.id)}
+                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+              >
+                {busyEpisodes.has(backdateEp.id) ? "Saving..." : "Log Play"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {catchUpTarget && (
         <div

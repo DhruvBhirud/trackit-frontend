@@ -17,6 +17,7 @@ import {
   Download,
   ExternalLink,
   Film,
+  History,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -54,6 +55,7 @@ const primaryNavItems = [
 
 const moreNavItems = [
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/history", label: "Watch History", icon: History },
   { href: "/stats", label: "Watch Stats", icon: BarChart3 },
   { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },
   { href: "/settings/api-apps", label: "API Apps", icon: KeyRound },

@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Check } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Bookmark, CalendarClock, Check } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { RatingBar } from "@/components/RatingBar";
 import { TitleExtrasSection } from "@/components/TitleExtrasSection";
@@ -27,6 +27,8 @@ export default function MovieDetailPage() {
   const [loading, setLoading] = useState(true);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [backdateOpen, setBackdateOpen] = useState(false);
+  const [backdateValue, setBackdateValue] = useState("");
 
   const refreshStatus = useCallback(async () => {
     if (!user) return;
@@ -63,17 +65,32 @@ export default function MovieDetailPage() {
     };
   }, [movieId, user]);
 
-  async function logWatch() {
+  async function logWatch(customWatchedAtIso?: string) {
     setActionError(null);
     setActionBusy(true);
     try {
-      await apiFetch(`/api/proxy/tracking/movies/${movieId}/watch`, { method: "POST" });
+      await apiFetch(`/api/proxy/tracking/movies/${movieId}/watch`, {
+        method: "POST",
+        body: customWatchedAtIso ? JSON.stringify({ watched_at: customWatchedAtIso }) : undefined,
+      });
+      setBackdateOpen(false);
       await refreshStatus();
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : "Failed to log watch");
     } finally {
       setActionBusy(false);
     }
+  }
+
+  function submitBackdate(e: FormEvent) {
+    e.preventDefault();
+    if (!backdateValue) return;
+    const parsed = new Date(backdateValue);
+    if (Number.isNaN(parsed.getTime())) {
+      setActionError("Please enter a valid date and time.");
+      return;
+    }
+    void logWatch(parsed.toISOString());
   }
 
   async function toggleWatchlist() {
@@ -152,13 +169,29 @@ export default function MovieDetailPage() {
                 <button
                   type="button"
                   disabled={actionBusy}
-                  onClick={logWatch}
+                  onClick={() => logWatch()}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50 sm:w-auto sm:py-2"
                 >
                   <Check className="h-4 w-4" />
                   {status && status.plays > 0
                     ? `Watched (${status.plays}x) — Log Rewatch`
                     : "Mark as Watched"}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={() => {
+                    if (!backdateOpen) {
+                      const tzOffsetMs = new Date().getTimezoneOffset() * 60_000;
+                      setBackdateValue(new Date(Date.now() - tzOffsetMs).toISOString().slice(0, 16));
+                    }
+                    setBackdateOpen((v) => !v);
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50 sm:w-auto sm:py-2"
+                >
+                  <CalendarClock className="h-4 w-4 text-indigo-400" />
+                  Log Past Date
                 </button>
 
                 <button
@@ -171,6 +204,37 @@ export default function MovieDetailPage() {
                   {status?.watchlist_id ? "Remove from Watchlist" : "Add to Watchlist"}
                 </button>
               </div>
+
+              {backdateOpen && (
+                <form
+                  onSubmit={submitBackdate}
+                  className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3"
+                >
+                  <input
+                    type="datetime-local"
+                    required
+                    value={backdateValue}
+                    onChange={(e) => setBackdateValue(e.target.value)}
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white outline-none focus:border-indigo-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={actionBusy}
+                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+                  >
+                    Save Date
+                  </button>
+                  {movie.release_date && (
+                    <button
+                      type="button"
+                      onClick={() => setBackdateValue(`${movie.release_date!.slice(0, 10)}T20:00`)}
+                      className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+                    >
+                      Release Date
+                    </button>
+                  )}
+                </form>
+              )}
 
               <RatingBar
                 itemType="movie"
