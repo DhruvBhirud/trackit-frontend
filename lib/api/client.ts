@@ -225,6 +225,25 @@ export interface ReleaseSyncResult {
   pending_requests_count: number;
 }
 
+export interface SuitabilityWarning {
+  category: string;
+  label: string;
+  severity: "mild" | "moderate" | "severe" | string;
+  source: "dtdd" | "tmdb" | string;
+  yes_votes: number;
+  no_votes: number;
+}
+
+export interface ContentSuitability {
+  verdict: "safe" | "caution" | "unsafe" | "unknown" | string;
+  verdict_label: string;
+  certification: string | null;
+  certification_country: string;
+  safe_with_parents: boolean | null;
+  warnings: SuitabilityWarning[];
+  sources: string[];
+}
+
 export interface RemoveFollowerResponse {
   username: string;
   removed: boolean;

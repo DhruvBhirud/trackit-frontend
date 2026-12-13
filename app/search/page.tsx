@@ -7,6 +7,7 @@ import {
   Film,
   Flame,
   Search as SearchIcon,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Tv,
@@ -91,6 +92,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
   const [selectedSort, setSelectedSort] = useState<
     "" | "popular" | "top_rated" | "newest" | "soonest"
   >("");
+  const [parentSafeOnly, setParentSafeOnly] = useState(false);
 
   const [tvPage, setTvPage] = useState(1);
   const [moviePage, setMoviePage] = useState(1);
@@ -116,7 +118,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
   const showMoviesSection = mediaType !== "tv";
   const isSearchMode = activeQuery !== null;
   const hasBrowseFilters = Boolean(
-    selectedGenre || selectedCountry || selectedTheme || selectedSort
+    selectedGenre || selectedCountry || selectedTheme || selectedSort || parentSafeOnly
   );
 
   useEffect(() => {
@@ -144,6 +146,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     if (selectedCountry) params.set("country", selectedCountry);
     if (selectedTheme) params.set("theme", selectedTheme);
     if (selectedSort) params.set("sort", selectedSort);
+    if (parentSafeOnly) params.set("parent_safe", "true");
     return `/api/proxy/catalog/discover?${params.toString()}`;
   }
 
@@ -176,6 +179,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     selectedCountry,
     selectedTheme,
     selectedSort,
+    parentSafeOnly,
   ]);
 
   useEffect(() => {
@@ -207,6 +211,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     selectedCountry,
     selectedTheme,
     selectedSort,
+    parentSafeOnly,
   ]);
 
   const showDedicatedUpcoming = !isSearchMode && category !== "upcoming";
@@ -224,6 +229,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     if (selectedCountry) params.set("country", selectedCountry);
     if (selectedTheme) params.set("theme", selectedTheme);
     if (selectedSort === "soonest") params.set("sort", "soonest");
+    if (parentSafeOnly) params.set("parent_safe", "true");
 
     apiFetch<PaginatedResponse<SearchResult>>(`/api/proxy/catalog/discover?${params.toString()}`)
       .then((data) => {
@@ -246,6 +252,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     selectedCountry,
     selectedTheme,
     selectedSort,
+    parentSafeOnly,
   ]);
 
   function resetBrowsePagesAndLoading() {
@@ -262,6 +269,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     setSelectedCountry("");
     setSelectedTheme("");
     setSelectedSort("");
+    setParentSafeOnly(false);
     resetBrowsePagesAndLoading();
   }
 
@@ -701,6 +709,23 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                 <option value="newest">Newest Releases</option>
                 <option value="soonest">Release Date (Soonest)</option>
               </select>
+
+            <button
+              type="button"
+              onClick={() => {
+                resetBrowsePagesAndLoading();
+                setParentSafeOnly((v) => !v);
+              }}
+              aria-pressed={parentSafeOnly}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                parentSafeOnly
+                  ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
+                  : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Parent-Safe Only
+            </button>
 
             {hasBrowseFilters && (
               <button

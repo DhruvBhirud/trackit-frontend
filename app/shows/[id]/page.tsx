@@ -7,6 +7,7 @@ import { Bookmark, CalendarClock, Check, CheckCheck, Eye, EyeOff, Layers, ListCh
 import { useAuth } from "@/components/AuthProvider";
 import { AddToListButton } from "@/components/AddToListButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ContentSuitabilityPanel } from "@/components/ContentSuitabilityPanel";
 import { Pagination } from "@/components/Pagination";
 import { RatingBar } from "@/components/RatingBar";
 import { TitleExtrasSection } from "@/components/TitleExtrasSection";
@@ -472,6 +473,8 @@ export default function ShowDetailPage() {
         </div>
       </div>
 
+      <ContentSuitabilityPanel mediaType="show" itemId={show.id} />
+
       <WhereToWatch mediaType="tv" localId={show.id} title={show.name} />
 
       <TitleExtrasSection
@@ -573,25 +576,34 @@ export default function ShowDetailPage() {
                     key={ep.id}
                     className="flex flex-col gap-2.5 px-3.5 py-3 hover:bg-slate-800/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-3.5"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-semibold text-white">
-                          <span className="mr-2 font-mono text-indigo-400">
-                            E{String(ep.episode_number).padStart(2, "0")}
-                          </span>
-                          {ep.name}
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-white">
+                            <span className="mr-2 font-mono text-indigo-400">
+                              E{String(ep.episode_number).padStart(2, "0")}
+                            </span>
+                            {ep.name}
+                          </p>
+                          {watched && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                              <Check className="h-3 w-3" />
+                              {plays}x watched
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">
+                          {ep.air_date || "TBA"} {ep.runtime ? `· ${ep.runtime}m` : ""}
+                          {ep.overview ? ` — ${ep.overview}` : ""}
                         </p>
-                        {watched && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                            <Check className="h-3 w-3" />
-                            {plays}x watched
-                          </span>
-                        )}
                       </div>
-                      <p className="mt-0.5 line-clamp-1 text-xs text-slate-400">
-                        {ep.air_date || "TBA"} {ep.runtime ? `· ${ep.runtime}m` : ""}
-                        {ep.overview ? ` — ${ep.overview}` : ""}
-                      </p>
+                      <ContentSuitabilityPanel
+                        mediaType="show"
+                        itemId={show.id}
+                        season={ep.season_number}
+                        episode={ep.episode_number}
+                        compact
+                      />
                     </div>
 
                     {user && (

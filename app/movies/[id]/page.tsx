@@ -6,6 +6,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Bookmark, CalendarClock, Check } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { AddToListButton } from "@/components/AddToListButton";
+import { ContentSuitabilityPanel } from "@/components/ContentSuitabilityPanel";
 import { RatingBar } from "@/components/RatingBar";
 import { TitleExtrasSection } from "@/components/TitleExtrasSection";
 import { WhereToWatch } from "@/components/WhereToWatch";
@@ -260,6 +261,8 @@ export default function MovieDetailPage() {
           )}
         </div>
       </div>
+
+      <ContentSuitabilityPanel mediaType="movie" itemId={movie.id} />
 
       <WhereToWatch mediaType="movie" localId={movie.id} title={movie.title} />
 
