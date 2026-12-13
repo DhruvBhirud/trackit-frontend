@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Check, CheckCheck, Layers, ListChecks, RotateCcw, Trash2 } from "lucide-react";
+import { Bookmark, Check, CheckCheck, Eye, EyeOff, Layers, ListChecks, RotateCcw, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
@@ -243,6 +243,23 @@ export default function ShowDetailPage() {
     }
   }
 
+  async function toggleHidden() {
+    if (!show) return;
+    setActionError(null);
+    setBusy(true);
+    try {
+      const nextHidden = !progress?.hidden;
+      await apiFetch(`/api/proxy/tracking/shows/${show.id}/hide`, {
+        method: nextHidden ? "POST" : "DELETE",
+      });
+      await refreshProgress();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Failed to update show visibility");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function toggleWatchlist() {
     if (!show) return;
     setActionError(null);
@@ -375,6 +392,28 @@ export default function ShowDetailPage() {
                 >
                   <Bookmark className="h-3.5 w-3.5 text-cyan-400" />
                   {progress?.watchlist_id ? "Remove from Watchlist" : "Add to Watchlist"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={toggleHidden}
+                  className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold disabled:opacity-50 sm:w-auto ${
+                    progress?.hidden
+                      ? "border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                      : "border-slate-700 bg-slate-950 text-slate-200 hover:border-amber-500/50 hover:text-amber-200"
+                  }`}
+                >
+                  {progress?.hidden ? (
+                    <>
+                      <Eye className="h-3.5 w-3.5 text-amber-300" />
+                      Restore to Up Next
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5 text-slate-400" />
+                      Drop / Hide Show
+                    </>
+                  )}
                 </button>
                 {watchedEpisodeIds.size > 0 && (
                   <button

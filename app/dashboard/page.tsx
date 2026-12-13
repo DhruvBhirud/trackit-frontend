@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Bookmark, Check, CheckCheck, Flame, Plus, Search, Tv, X } from "lucide-react";
+import { Bookmark, Check, CheckCheck, Eye, EyeOff, Flame, PlayCircle, Plus, Search, Tv, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DiscoverCard } from "@/components/DiscoverCard";
@@ -20,6 +20,7 @@ import {
 import { useBusySet } from "@/lib/hooks/useBusySet";
 
 const TRACKED_LIMIT = 12;
+const UP_NEXT_LIMIT = 12;
 const DISCOVER_LIMIT = 12;
 
 type ConfirmShowTarget =
@@ -28,6 +29,18 @@ type ConfirmShowTarget =
 
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
+
+  const [upNextData, setUpNextData] = useState<PaginatedResponse<MyShowItem>>({
+    items: [],
+    total: 0,
+    page: 1,
+    limit: UP_NEXT_LIMIT,
+    pages: 0,
+    has_next: false,
+    has_prev: false,
+  });
+  const [upNextSort, setUpNextSort] = useState<"last_watched" | "air_date">("last_watched");
+  const [loadingUpNext, setLoadingUpNext] = useState(true);
 
   const [showsData, setShowsData] = useState<PaginatedResponse<MyShowItem>>({
     items: [],
@@ -38,7 +51,9 @@ export default function DashboardPage() {
     has_next: false,
     has_prev: false,
   });
-  const [filter, setFilter] = useState<"all" | "watching" | "completed" | "plan_to_watch">("all");
+  const [filter, setFilter] = useState<
+    "all" | "watching" | "completed" | "plan_to_watch" | "hidden"
+  >("all");
   const [trackedPage, setTrackedPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
@@ -58,6 +73,7 @@ export default function DashboardPage() {
   const [loadingDiscover, setLoadingDiscover] = useState(true);
 
   const busyEpisodes = useBusySet<number>();
+  const hidingShows = useBusySet<number>();
   const importing = useBusySet<number>();
   const marking = useBusySet<string>();
   const watchlistBusy = useBusySet<string>();
@@ -80,6 +96,20 @@ export default function DashboardPage() {
     [filter, activeSearch]
   );
 
+  const loadUpNext = useCallback(async () => {
+    if (!user) return;
+    try {
+      const data = await apiFetch<PaginatedResponse<MyShowItem>>(
+        `/api/proxy/tracking/up-next?page=1&limit=${UP_NEXT_LIMIT}&sort=${upNextSort}`
+      );
+      setUpNextData(data);
+    } catch {
+      // Keep current state
+    } finally {
+      setLoadingUpNext(false);
+    }
+  }, [user, upNextSort]);
+
   const loadShows = useCallback(async () => {
     if (!user) return;
     try {
@@ -93,6 +123,24 @@ export default function DashboardPage() {
       setLoading(false);
     }
   }, [user, buildTrackedUrl, trackedPage]);
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    let active = true;
+    apiFetch<PaginatedResponse<MyShowItem>>(
+      `/api/proxy/tracking/up-next?page=1&limit=${UP_NEXT_LIMIT}&sort=${upNextSort}`
+    )
+      .then((data) => {
+        if (active) setUpNextData(data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingUpNext(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user, upNextSort]);
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -143,13 +191,37 @@ export default function DashboardPage() {
 
   async function markNextWatched(episodeId: number) {
     busyEpisodes.add(episodeId);
+    setError(null);
     try {
       await apiFetch(`/api/proxy/tracking/episodes/${episodeId}/watch`, {
         method: "POST",
       });
-      await loadShows();
+      await Promise.all([loadUpNext(), loadShows()]);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to mark episode watched");
     } finally {
       busyEpisodes.remove(episodeId);
+    }
+  }
+
+  async function toggleHideShow(showId: number, showName: string, currentlyHidden: boolean) {
+    hidingShows.add(showId);
+    setError(null);
+    setNotice(null);
+    try {
+      await apiFetch(`/api/proxy/tracking/shows/${showId}/hide`, {
+        method: currentlyHidden ? "DELETE" : "POST",
+      });
+      setNotice(
+        currentlyHidden
+          ? `Restored "${showName}" back to Up Next.`
+          : `Dropped "${showName}" from Up Next. Find it anytime under the Dropped tab.`
+      );
+      await Promise.all([loadUpNext(), loadShows()]);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to update show visibility");
+    } finally {
+      hidingShows.remove(showId);
     }
   }
 
@@ -266,7 +338,7 @@ export default function DashboardPage() {
           method: "POST",
         });
         setNotice(`Marked all aired episodes of "${confirmTarget.name}" as watched.`);
-        await loadShows();
+        await Promise.all([loadUpNext(), loadShows()]);
       } else {
         const item = confirmTarget.item;
         let localId = item.local_id;
@@ -288,7 +360,7 @@ export default function DashboardPage() {
         }));
         setWatchedDiscoverIds((prev) => new Set(prev).add(item.tmdb_id));
         setNotice(`Marked all aired episodes of "${item.title}" as watched.`);
-        await loadShows();
+        await Promise.all([loadUpNext(), loadShows()]);
       }
       setConfirmTarget(null);
     } catch (err) {
@@ -335,6 +407,138 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* Up Next Deck */}
+      {user && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <PlayCircle className="h-5 w-5 text-emerald-400" />
+              <h2 className="text-lg font-semibold text-white">
+                Up Next ({upNextData.total.toLocaleString()})
+              </h2>
+            </div>
+
+            <div className="flex gap-1.5">
+              {(
+                [
+                  { id: "last_watched", label: "Recently Watched" },
+                  { id: "air_date", label: "Air Date" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setLoadingUpNext(true);
+                    setUpNextSort(opt.id);
+                  }}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition sm:px-3 ${
+                    upNextSort === opt.id
+                      ? "bg-indigo-600 text-white"
+                      : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loadingUpNext ? (
+            <div className="text-sm text-slate-400">Loading your Up Next queue...</div>
+          ) : upNextData.items.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-800 p-6 text-center text-sm text-slate-400">
+              You&apos;re all caught up! Watch an episode from any tracked show to add it to Up Next.
+            </div>
+          ) : (
+            <div className="flex gap-4 overflow-x-auto pb-2">
+              {upNextData.items.map(({ show, progress }) => {
+                const nextEp = progress.next_episode;
+                if (!nextEp) return null;
+                const poster = tmdbImageUrl(show.poster_path, "w185");
+                const isEpBusy = busyEpisodes.has(nextEp.id);
+                const isHideBusy = hidingShows.has(show.id);
+                return (
+                  <div
+                    key={show.id}
+                    className="flex w-72 shrink-0 flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5 sm:w-80"
+                  >
+                    <div className="flex gap-3">
+                      <Link
+                        href={`/shows/${show.id}`}
+                        className="relative h-24 w-16 shrink-0 overflow-hidden rounded-xl bg-slate-800"
+                      >
+                        {poster ? (
+                          <Image
+                            src={poster}
+                            alt={show.name}
+                            fill
+                            className="object-cover"
+                            sizes="64px"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-[10px] text-slate-500">
+                            No image
+                          </div>
+                        )}
+                      </Link>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/shows/${show.id}`}
+                          className="block truncate text-sm font-semibold text-white hover:text-indigo-300"
+                        >
+                          {show.name}
+                        </Link>
+                        <p className="mt-1 text-xs font-semibold text-indigo-400">
+                          S{nextEp.season_number}E{nextEp.episode_number}
+                          {nextEp.air_date ? (
+                            <span className="ml-1.5 font-normal text-slate-400">
+                              &middot; {nextEp.air_date}
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-slate-200">{nextEp.name}</p>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                          <div
+                            className="h-full rounded-full bg-emerald-500 transition-all"
+                            style={{ width: `${Math.min(100, progress.progress_percent)}%` }}
+                          />
+                        </div>
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {progress.episodes_watched} / {progress.aired_episodes} aired ({progress.progress_percent}%)
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => markNextWatched(nextEp.id)}
+                        disabled={isEpBusy || isHideBusy}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        {isEpBusy ? "Marking..." : "Mark Next Episode"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleHideShow(show.id, show.name, false)}
+                        disabled={isHideBusy || isEpBusy}
+                        title="Drop / Hide show from Up Next"
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-amber-500/50 hover:text-amber-300 disabled:opacity-50"
+                      >
+                        <EyeOff className="h-3.5 w-3.5" />
+                        Drop
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Tracked Shows Section */}
       <section className="space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -368,7 +572,7 @@ export default function DashboardPage() {
               </form>
 
               <div className="flex flex-wrap gap-1.5">
-                {(["all", "watching", "completed", "plan_to_watch"] as const).map((tab) => (
+                {(["all", "watching", "completed", "plan_to_watch", "hidden"] as const).map((tab) => (
                   <button
                     key={tab}
                     onClick={() => {
@@ -382,7 +586,7 @@ export default function DashboardPage() {
                         : "border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
                     }`}
                   >
-                    {tab.replaceAll("_", " ")}
+                    {tab === "hidden" ? "Dropped" : tab.replaceAll("_", " ")}
                   </button>
                 ))}
               </div>
@@ -480,7 +684,7 @@ export default function DashboardPage() {
                               />
                               {progress.watchlist_id ? "Watchlisted" : "Watchlist"}
                             </button>
-                            {progress.status !== "completed" && (
+                            {progress.status !== "completed" && !progress.hidden && (
                               <button
                                 type="button"
                                 onClick={() =>
@@ -497,6 +701,35 @@ export default function DashboardPage() {
                                 Mark All
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                toggleHideShow(show.id, show.name, Boolean(progress.hidden))
+                              }
+                              disabled={hidingShows.has(show.id)}
+                              title={
+                                progress.hidden
+                                  ? "Restore show to Up Next"
+                                  : "Drop / Hide show from Up Next"
+                              }
+                              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium transition disabled:opacity-50 ${
+                                progress.hidden
+                                  ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                                  : "border-slate-700 bg-slate-950 text-slate-200 hover:border-amber-500/50 hover:text-amber-300"
+                              }`}
+                            >
+                              {progress.hidden ? (
+                                <>
+                                  <Eye className="h-3 w-3" />
+                                  Restore
+                                </>
+                              ) : (
+                                <>
+                                  <EyeOff className="h-3 w-3" />
+                                  Drop
+                                </>
+                              )}
+                            </button>
                           </div>
                         </div>
                       </div>

@@ -14,6 +14,7 @@ export type ShowProgress = components["schemas"]["ShowProgressOut"] & {
   episode_plays?: Record<string, number>;
   rating?: number | null;
   watchlist_id?: number | null;
+  hidden?: boolean;
 };
 export type MyShowItem = Omit<components["schemas"]["MyShowItemOut"], "progress"> & {
   progress: ShowProgress;
