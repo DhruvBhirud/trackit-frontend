@@ -7,6 +7,7 @@ import {
   ArchiveRestore,
   BarChart3,
   Bookmark,
+  CalendarDays,
   Film,
   KeyRound,
   LayoutDashboard,
@@ -27,6 +28,7 @@ const primaryTabs = [
 ];
 
 const moreItems = [
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/community", label: "Community", icon: Users },
   { href: "/stats", label: "Watch Stats", icon: BarChart3 },
   { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },

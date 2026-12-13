@@ -19,6 +19,37 @@ export type ShowProgress = components["schemas"]["ShowProgressOut"] & {
 export type MyShowItem = Omit<components["schemas"]["MyShowItemOut"], "progress"> & {
   progress: ShowProgress;
 };
+export interface CalendarEpisodeItem {
+  item_type: "episode";
+  air_date: string;
+  watched: boolean;
+  show: Show;
+  episode: Episode;
+}
+
+export interface CalendarMovieItem {
+  item_type: "movie";
+  release_date: string;
+  watched: boolean;
+  movie: Movie;
+}
+
+export interface CalendarDayGroup {
+  date: string;
+  episodes: CalendarEpisodeItem[];
+  movies: CalendarMovieItem[];
+}
+
+export interface CalendarResponse {
+  start_date: string;
+  end_date: string;
+  days: number;
+  total_episodes: number;
+  total_movies: number;
+  feed_path: string;
+  dates: CalendarDayGroup[];
+}
+
 export type MyMovieItem = components["schemas"]["MyMovieItemOut"] & {
   watchlist_id?: number | null;
 };

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Bookmark, Check, CheckCheck, Eye, EyeOff, Flame, PlayCircle, Plus, Search, Tv, X } from "lucide-react";
+import { Bookmark, CalendarDays, Check, CheckCheck, Eye, EyeOff, Flame, PlayCircle, Plus, Search, Tv, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DiscoverCard } from "@/components/DiscoverCard";
@@ -387,13 +387,24 @@ export default function DashboardPage() {
             Progress is computed from aired episodes watched, plus trending TV shows on TMDB.
           </p>
         </div>
-        <Link
-          href="/search"
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 sm:w-auto"
-        >
-          <Plus className="h-4 w-4" />
-          Search Shows
-        </Link>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          {user && (
+            <Link
+              href="/calendar"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-200 hover:border-indigo-500/50 hover:text-white sm:w-auto"
+            >
+              <CalendarDays className="h-4 w-4 text-indigo-400" />
+              Calendar
+            </Link>
+          )}
+          <Link
+            href="/search"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 sm:w-auto"
+          >
+            <Plus className="h-4 w-4" />
+            Search Shows
+          </Link>
+        </div>
       </div>
 
       {error && (

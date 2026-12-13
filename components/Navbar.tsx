@@ -10,6 +10,7 @@ import {
   BarChart3,
   Bell,
   Bookmark,
+  CalendarDays,
   Check,
   CheckCheck,
   ChevronDown,
@@ -52,6 +53,7 @@ const primaryNavItems = [
 ];
 
 const moreNavItems = [
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/stats", label: "Watch Stats", icon: BarChart3 },
   { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },
   { href: "/settings/api-apps", label: "API Apps", icon: KeyRound },
