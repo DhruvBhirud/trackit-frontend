@@ -109,7 +109,6 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
   const [loadingMovie, setLoadingMovie] = useState(true);
   const [loadingUpcoming, setLoadingUpcoming] = useState(true);
 
-  const importing = useBusySet<string>();
   const marking = useBusySet<string>();
   const watchlistBusy = useBusySet<string>();
   const [watchedKeys, setWatchedKeys] = useState<Set<string>>(new Set());
@@ -329,32 +328,6 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
       setTvData(patch);
     }
     setUpcomingData(patch);
-  }
-
-  async function importInPlace(item: SearchResult) {
-    const key = `${item.media_type}-${item.tmdb_id}`;
-    importing.add(key);
-    setError(null);
-    setNotice(null);
-    try {
-      const endpoint =
-        item.media_type === "movie"
-          ? `/api/proxy/catalog/movies/${item.tmdb_id}/import`
-          : `/api/proxy/catalog/shows/${item.tmdb_id}/import`;
-      const imported = await apiFetch<{ id: number }>(endpoint, { method: "POST" });
-      updateItemLocalId(item.media_type, item.tmdb_id, imported.id);
-      setNotice(`Imported "${item.title}" to your library.`);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.status === 401
-            ? "Please sign in to import titles from TMDB."
-            : err.message
-          : "Import failed"
-      );
-    } finally {
-      importing.remove(key);
-    }
   }
 
   async function markMovieWatched(item: SearchResult) {
@@ -814,11 +787,9 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                         item={item}
                         showTypeBadge
                         showReleaseDate
-                        importing={importing.has(key)}
                         marking={marking.has(key)}
                         watched={watchedKeys.has(key)}
                         watchlistBusy={watchlistBusy.has(key)}
-                        onImport={importInPlace}
                         onToggleWatchlist={toggleWatchlist}
                       />
                     );
@@ -867,11 +838,9 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                         item={item}
                         showTypeBadge
                         showReleaseDate={category === "upcoming"}
-                        importing={importing.has(key)}
                         marking={marking.has(key)}
                         watched={watchedKeys.has(key)}
                         watchlistBusy={watchlistBusy.has(key)}
-                        onImport={importInPlace}
                         onMarkShortcut={(it) => setConfirmShow(it)}
                         onToggleWatchlist={toggleWatchlist}
                       />
@@ -921,11 +890,9 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
                         item={item}
                         showTypeBadge
                         showReleaseDate={category === "upcoming"}
-                        importing={importing.has(key)}
                         marking={marking.has(key)}
                         watched={watchedKeys.has(key)}
                         watchlistBusy={watchlistBusy.has(key)}
-                        onImport={importInPlace}
                         onMarkShortcut={markMovieWatched}
                         onToggleWatchlist={toggleWatchlist}
                       />

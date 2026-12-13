@@ -52,7 +52,6 @@ export default function MoviesPage() {
   const [discoverPage, setDiscoverPage] = useState(1);
   const [loadingDiscover, setLoadingDiscover] = useState(true);
 
-  const importing = useBusySet<number>();
   const marking = useBusySet<number>();
   const watchlistBusy = useBusySet<string>();
   const [watchedDiscoverIds, setWatchedDiscoverIds] = useState<Set<number>>(new Set());
@@ -134,35 +133,6 @@ export default function MoviesPage() {
       await refreshWatched();
     } finally {
       busyMovies.remove(movieId);
-    }
-  }
-
-  async function importMovieInPlace(item: SearchResult) {
-    importing.add(item.tmdb_id);
-    setError(null);
-    setNotice(null);
-    try {
-      const imported = await apiFetch<{ id: number }>(
-        `/api/proxy/catalog/movies/${item.tmdb_id}/import`,
-        { method: "POST" }
-      );
-      setDiscoverData((prev) => ({
-        ...prev,
-        items: prev.items.map((x) =>
-          x.tmdb_id === item.tmdb_id ? { ...x, local_id: imported.id } : x
-        ),
-      }));
-      setNotice(`Imported "${item.title}" to your library.`);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.status === 401
-            ? "Please sign in to import movies from TMDB."
-            : err.message
-          : "Failed to import movie"
-      );
-    } finally {
-      importing.remove(item.tmdb_id);
     }
   }
 
@@ -505,11 +475,9 @@ export default function MoviesPage() {
                 <DiscoverCard
                   key={item.tmdb_id}
                   item={item}
-                  importing={importing.has(item.tmdb_id)}
                   marking={marking.has(item.tmdb_id)}
                   watched={watchedDiscoverIds.has(item.tmdb_id)}
                   watchlistBusy={watchlistBusy.has(`discover-${item.tmdb_id}`)}
-                  onImport={importMovieInPlace}
                   onMarkShortcut={markMovieWatchedShortcut}
                   onToggleWatchlist={toggleDiscoverMovieWatchlist}
                 />

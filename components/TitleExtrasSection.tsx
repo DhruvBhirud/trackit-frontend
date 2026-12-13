@@ -1,16 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 import { Clapperboard, ExternalLink, Play, Sparkles, UserRound, Users, X } from "lucide-react";
 import { HorizontalCarousel } from "@/components/HorizontalCarousel";
 import {
-  apiFetch,
-  ApiError,
   CastMember,
   CrewMember,
   SearchResult,
+  titleDetailHref,
   tmdbImageUrl,
   TrailerVideo,
 } from "@/lib/api/client";
@@ -30,10 +29,7 @@ export function TitleExtrasSection({
   trailers = [],
   similar = [],
 }: TitleExtrasSectionProps) {
-  const router = useRouter();
   const [activeTrailer, setActiveTrailer] = useState<TrailerVideo | null>(null);
-  const [openingTmdbId, setOpeningTmdbId] = useState<number | null>(null);
-  const [navError, setNavError] = useState<string | null>(null);
 
   if (
     cast.length === 0 &&
@@ -42,39 +38,6 @@ export function TitleExtrasSection({
     similar.length === 0
   ) {
     return null;
-  }
-
-  async function openSimilar(item: SearchResult) {
-    setNavError(null);
-    if (item.local_id) {
-      router.push(
-        item.media_type === "movie" ? `/movies/${item.local_id}` : `/shows/${item.local_id}`
-      );
-      return;
-    }
-    setOpeningTmdbId(item.tmdb_id);
-    try {
-      const endpoint =
-        item.media_type === "movie" || mediaType === "movie"
-          ? `/api/proxy/catalog/movies/${item.tmdb_id}/import`
-          : `/api/proxy/catalog/shows/${item.tmdb_id}/import`;
-      const imported = await apiFetch<{ id: number }>(endpoint, { method: "POST" });
-      router.push(
-        item.media_type === "movie" || mediaType === "movie"
-          ? `/movies/${imported.id}`
-          : `/shows/${imported.id}`
-      );
-    } catch (err) {
-      setNavError(
-        err instanceof ApiError
-          ? err.status === 401
-            ? "Sign in to open unimported recommendations from TMDB."
-            : err.message
-          : "Failed to open title"
-      );
-    } finally {
-      setOpeningTmdbId(null);
-    }
   }
 
   return (
@@ -226,23 +189,19 @@ export function TitleExtrasSection({
             <h2 className="text-base font-semibold text-white">More Like This</h2>
           </div>
 
-          {navError && (
-            <p className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-              {navError}
-            </p>
-          )}
-
           <HorizontalCarousel className="gap-3 pb-1">
             {similar.map((item) => {
               const poster = tmdbImageUrl(item.poster_path, "w185");
-              const isBusy = openingTmdbId === item.tmdb_id;
+              const itemHref = titleDetailHref(
+                item.media_type === "movie" || mediaType === "movie" ? "movie" : "tv",
+                item.local_id,
+                item.tmdb_id
+              );
               return (
-                <button
+                <Link
                   key={`${item.media_type}-${item.tmdb_id}`}
-                  type="button"
-                  disabled={openingTmdbId !== null}
-                  onClick={() => openSimilar(item)}
-                  className="group flex w-32 shrink-0 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-950/70 text-left transition hover:border-indigo-500/60 disabled:opacity-60"
+                  href={itemHref}
+                  className="group flex w-32 shrink-0 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-950/70 text-left transition hover:border-indigo-500/60"
                 >
                   <div className="relative h-44 w-full bg-slate-800">
                     {poster ? (
@@ -261,13 +220,13 @@ export function TitleExtrasSection({
                   </div>
                   <div className="p-2">
                     <p className="truncate text-xs font-semibold text-white group-hover:text-indigo-300">
-                      {isBusy ? "Opening..." : item.title}
+                      {item.title}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-400">
                       {item.year ?? (item.local_id ? "In Library" : "TMDB")}
                     </p>
                   </div>
-                </button>
+                </Link>
               );
             })}
           </HorizontalCarousel>

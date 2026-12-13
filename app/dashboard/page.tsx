@@ -76,7 +76,6 @@ export default function DashboardPage() {
 
   const busyEpisodes = useBusySet<number>();
   const hidingShows = useBusySet<number>();
-  const importing = useBusySet<number>();
   const marking = useBusySet<string>();
   const watchlistBusy = useBusySet<string>();
   const [watchedDiscoverIds, setWatchedDiscoverIds] = useState<Set<number>>(new Set());
@@ -224,35 +223,6 @@ export default function DashboardPage() {
       setError(err instanceof ApiError ? err.message : "Failed to update show visibility");
     } finally {
       hidingShows.remove(showId);
-    }
-  }
-
-  async function importShowInPlace(item: SearchResult) {
-    importing.add(item.tmdb_id);
-    setError(null);
-    setNotice(null);
-    try {
-      const imported = await apiFetch<{ id: number }>(
-        `/api/proxy/catalog/shows/${item.tmdb_id}/import`,
-        { method: "POST" }
-      );
-      setDiscoverData((prev) => ({
-        ...prev,
-        items: prev.items.map((x) =>
-          x.tmdb_id === item.tmdb_id ? { ...x, local_id: imported.id } : x
-        ),
-      }));
-      setNotice(`Imported "${item.title}" to your library.`);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.status === 401
-            ? "Please sign in to import shows from TMDB."
-            : err.message
-          : "Failed to import show"
-      );
-    } finally {
-      importing.remove(item.tmdb_id);
     }
   }
 
@@ -842,11 +812,9 @@ export default function DashboardPage() {
                 <DiscoverCard
                   key={item.tmdb_id}
                   item={item}
-                  importing={importing.has(item.tmdb_id)}
                   marking={marking.has(`discover-${item.tmdb_id}`)}
                   watched={watchedDiscoverIds.has(item.tmdb_id)}
                   watchlistBusy={watchlistBusy.has(`discover-${item.tmdb_id}`)}
-                  onImport={importShowInPlace}
                   onMarkShortcut={(it) => setConfirmTarget({ kind: "discover", item: it })}
                   onToggleWatchlist={toggleDiscoverShowWatchlist}
                 />

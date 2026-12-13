@@ -10,7 +10,14 @@ import { ContentSuitabilityPanel } from "@/components/ContentSuitabilityPanel";
 import { RatingBar } from "@/components/RatingBar";
 import { TitleExtrasSection } from "@/components/TitleExtrasSection";
 import { WhereToWatch } from "@/components/WhereToWatch";
-import { apiFetch, apiFetchCached, ApiError, MovieDetail, tmdbImageUrl } from "@/lib/api/client";
+import {
+  apiFetch,
+  apiFetchCached,
+  ApiError,
+  MovieDetail,
+  parseTitleRouteId,
+  tmdbImageUrl,
+} from "@/lib/api/client";
 
 interface MovieUserStatus {
   watched: boolean;
@@ -22,29 +29,44 @@ interface MovieUserStatus {
 export default function MovieDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
-  const movieId = params.id;
+  const { localId: paramLocalId, tmdbId: paramTmdbId } = parseTitleRouteId(params.id);
 
+  const hasValidRouteId = Boolean(paramLocalId || paramTmdbId);
   const [movie, setMovie] = useState<MovieDetail | null>(null);
   const [status, setStatus] = useState<MovieUserStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(hasValidRouteId);
+  const [loadError, setLoadError] = useState<string | null>(
+    hasValidRouteId ? null : "Invalid movie identifier."
+  );
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [backdateOpen, setBackdateOpen] = useState(false);
   const [backdateValue, setBackdateValue] = useState("");
 
+  const resolvedMovieId = movie?.id ?? paramLocalId;
+
   const refreshStatus = useCallback(async () => {
-    if (!user) return;
+    if (!user || !resolvedMovieId) return;
     const st = await apiFetch<MovieUserStatus>(
-      `/api/proxy/tracking/movies/${movieId}/status`
+      `/api/proxy/tracking/movies/${resolvedMovieId}/status`
     );
     setStatus(st);
-  }, [movieId, user]);
+  }, [resolvedMovieId, user]);
 
   useEffect(() => {
+    if (!paramLocalId && !paramTmdbId) return;
     let active = true;
-    apiFetchCached<MovieDetail>(`/api/proxy/catalog/movies/${movieId}`, 120_000)
+    const endpoint = paramTmdbId
+      ? `/api/proxy/catalog/tmdb/movies/${paramTmdbId}`
+      : `/api/proxy/catalog/movies/${paramLocalId}`;
+    apiFetchCached<MovieDetail>(endpoint, 120_000)
       .then((m) => {
         if (active) setMovie(m);
+      })
+      .catch((err) => {
+        if (active) {
+          setLoadError(err instanceof ApiError ? err.message : "Failed to load movie.");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -52,12 +74,12 @@ export default function MovieDetailPage() {
     return () => {
       active = false;
     };
-  }, [movieId]);
+  }, [paramLocalId, paramTmdbId]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !resolvedMovieId) return;
     let active = true;
-    apiFetch<MovieUserStatus>(`/api/proxy/tracking/movies/${movieId}/status`)
+    apiFetch<MovieUserStatus>(`/api/proxy/tracking/movies/${resolvedMovieId}/status`)
       .then((st) => {
         if (active) setStatus(st);
       })
@@ -65,13 +87,14 @@ export default function MovieDetailPage() {
     return () => {
       active = false;
     };
-  }, [movieId, user]);
+  }, [resolvedMovieId, user]);
 
   async function logWatch(customWatchedAtIso?: string) {
+    if (!resolvedMovieId) return;
     setActionError(null);
     setActionBusy(true);
     try {
-      await apiFetch(`/api/proxy/tracking/movies/${movieId}/watch`, {
+      await apiFetch(`/api/proxy/tracking/movies/${resolvedMovieId}/watch`, {
         method: "POST",
         body: customWatchedAtIso ? JSON.stringify({ watched_at: customWatchedAtIso }) : undefined,
       });
@@ -122,7 +145,11 @@ export default function MovieDetailPage() {
     return <div className="py-12 text-center text-slate-400">Loading movie...</div>;
   }
   if (!movie) {
-    return <div className="py-12 text-center text-slate-400">Movie not found.</div>;
+    return (
+      <div className="py-12 text-center text-slate-400">
+        {loadError ?? "Movie not found."}
+      </div>
+    );
   }
 
   const poster = tmdbImageUrl(movie.poster_path, "w500");

@@ -483,6 +483,33 @@ export function tmdbImageUrl(
   return `https://image.tmdb.org/t/p/${size}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+export function titleDetailHref(
+  mediaType: "movie" | "tv",
+  localId?: number | null,
+  tmdbId?: number | null
+): string {
+  const base = mediaType === "movie" ? "/movies" : "/shows";
+  if (localId) return `${base}/${localId}`;
+  if (tmdbId) return `${base}/tmdb-${tmdbId}`;
+  return base;
+}
+
+export function parseTitleRouteId(rawId: string): {
+  localId: number | null;
+  tmdbId: number | null;
+} {
+  const tmdbMatch = /^tmdb-(\d+)$/.exec(rawId);
+  if (tmdbMatch) {
+    const parsedTmdb = Number(tmdbMatch[1]);
+    return { localId: null, tmdbId: parsedTmdb > 0 ? parsedTmdb : null };
+  }
+  const parsed = Number(rawId);
+  if (Number.isInteger(parsed) && parsed > 0) {
+    return { localId: parsed, tmdbId: null };
+  }
+  return { localId: null, tmdbId: null };
+}
+
 export async function toggleDiscoverWatchlistItem(
   item: SearchResult
 ): Promise<{ localId: number; watchlistId: number | null }> {

@@ -14,7 +14,6 @@ import {
   Check,
   CheckCheck,
   ChevronDown,
-  Download,
   ExternalLink,
   Film,
   History,
@@ -37,6 +36,7 @@ import {
   NotificationPage,
   PaginatedResponse,
   SearchResult,
+  titleDetailHref,
   tmdbImageUrl,
   toggleDiscoverWatchlistItem,
   UnreadCounts,
@@ -79,7 +79,6 @@ export function Navbar() {
   const [totalResults, setTotalResults] = useState(0);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const importing = useBusySet<string>();
   const marking = useBusySet<string>();
   const watchlistBusy = useBusySet<string>();
   const [watchedKeys, setWatchedKeys] = useState<Set<string>>(new Set());
@@ -319,32 +318,6 @@ export function Navbar() {
         x.media_type === mediaType && x.tmdb_id === tmdbId ? { ...x, local_id: localId } : x
       )
     );
-  }
-
-  async function importInPlace(item: SearchResult) {
-    const key = `${item.media_type}-${item.tmdb_id}`;
-    importing.add(key);
-    setSearchError(null);
-    setActionNotice(null);
-    try {
-      const endpoint =
-        item.media_type === "movie"
-          ? `/api/proxy/catalog/movies/${item.tmdb_id}/import`
-          : `/api/proxy/catalog/shows/${item.tmdb_id}/import`;
-      const imported = await apiFetch<{ id: number }>(endpoint, { method: "POST" });
-      updateLocalId(item.media_type, item.tmdb_id, imported.id);
-      setActionNotice(`Imported "${item.title}" to your library.`);
-    } catch (err) {
-      setSearchError(
-        err instanceof ApiError
-          ? err.status === 401
-            ? "Please sign in to import titles from TMDB."
-            : err.message
-          : "Import failed"
-      );
-    } finally {
-      importing.remove(key);
-    }
   }
 
   async function markMovieWatched(item: SearchResult) {
@@ -655,18 +628,22 @@ export function Navbar() {
                       const key = `${item.media_type}-${item.tmdb_id}`;
                       const poster = tmdbImageUrl(item.poster_path, "w185");
                       const watched = watchedKeys.has(key);
-                      const detailHref = item.local_id
-                        ? item.media_type === "movie"
-                          ? `/movies/${item.local_id}`
-                          : `/shows/${item.local_id}`
-                        : null;
+                      const detailHref = titleDetailHref(
+                        item.media_type === "movie" ? "movie" : "tv",
+                        item.local_id,
+                        item.tmdb_id
+                      );
 
                       return (
                         <div
                           key={key}
                           className="flex items-start gap-3 px-3.5 py-2.5 hover:bg-slate-800/40 sm:items-center sm:px-4 sm:py-3"
                         >
-                          <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-slate-800">
+                          <Link
+                            href={detailHref}
+                            onClick={() => setDropdownOpen(false)}
+                            className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-slate-800"
+                          >
                             {poster ? (
                               <Image
                                 src={poster}
@@ -676,7 +653,7 @@ export function Navbar() {
                                 sizes="40px"
                               />
                             ) : null}
-                          </div>
+                          </Link>
 
                           <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                             <div className="min-w-0 flex-1">
@@ -694,41 +671,29 @@ export function Navbar() {
                                   <span className="text-[11px] text-slate-400">{item.year}</span>
                                 )}
                               </div>
-                              <p className="mt-0.5 truncate text-xs font-semibold text-white">
+                              <Link
+                                href={detailHref}
+                                onClick={() => setDropdownOpen(false)}
+                                className="mt-0.5 block truncate text-xs font-semibold text-white hover:text-indigo-300"
+                              >
                                 {item.title}
-                              </p>
+                              </Link>
                             </div>
 
                             <div className="flex shrink-0 items-center gap-1.5">
-                              {detailHref ? (
-                                <Link
-                                  href={detailHref}
-                                  onClick={() => setDropdownOpen(false)}
-                                  className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-800"
-                                >
-                                  <ExternalLink className="h-3 w-3" />
-                                  View
-                                </Link>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => importInPlace(item)}
-                                  disabled={importing.has(key) || marking.has(key)}
-                                  className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2 py-1 text-[11px] font-semibold text-white hover:bg-indigo-600 disabled:opacity-50"
-                                >
-                                  <Download className="h-3 w-3" />
-                                  {importing.has(key) ? "..." : "Import"}
-                                </button>
-                              )}
+                              <Link
+                                href={detailHref}
+                                onClick={() => setDropdownOpen(false)}
+                                className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-800"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                                View
+                              </Link>
 
                               <button
                                 type="button"
                                 onClick={() => toggleSearchWatchlist(item)}
-                                disabled={
-                                  importing.has(key) ||
-                                  marking.has(key) ||
-                                  watchlistBusy.has(key)
-                                }
+                                disabled={marking.has(key) || watchlistBusy.has(key)}
                                 title={
                                   item.watchlist_id
                                     ? "Remove from watchlist"
@@ -754,7 +719,7 @@ export function Navbar() {
                                     ? markMovieWatched(item)
                                     : setConfirmShow(item)
                                 }
-                                disabled={importing.has(key) || marking.has(key)}
+                                disabled={marking.has(key)}
                                 className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
                                   watched
                                     ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300"

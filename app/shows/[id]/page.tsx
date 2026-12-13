@@ -17,6 +17,7 @@ import {
   apiFetchCached,
   ApiError,
   Episode,
+  parseTitleRouteId,
   ShowDetail,
   ShowProgress,
   tmdbImageUrl,
@@ -38,14 +39,18 @@ type UnwatchTarget =
 export default function ShowDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
-  const showId = params.id;
+  const { localId: paramLocalId, tmdbId: paramTmdbId } = parseTitleRouteId(params.id);
 
+  const hasValidRouteId = Boolean(paramLocalId || paramTmdbId);
   const [show, setShow] = useState<ShowDetail | null>(null);
   const [progress, setProgress] = useState<ShowProgress | null>(null);
   const [watchedEpisodeIds, setWatchedEpisodeIds] = useState<Set<number>>(new Set());
   const [activeSeason, setActiveSeason] = useState<number>(1);
   const [episodePage, setEpisodePage] = useState<number>(1);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(hasValidRouteId);
+  const [loadError, setLoadError] = useState<string | null>(
+    hasValidRouteId ? null : "Invalid show identifier."
+  );
   const [busy, setBusy] = useState(false);
   const busyEpisodes = useBusySet<number>();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -54,18 +59,24 @@ export default function ShowDetailPage() {
   const [backdateEp, setBackdateEp] = useState<Episode | null>(null);
   const [backdateValue, setBackdateValue] = useState("");
 
+  const resolvedShowId = show?.id ?? paramLocalId;
+
   const refreshProgress = useCallback(async () => {
-    if (!user) return;
+    if (!user || !resolvedShowId) return;
     const prog = await apiFetch<ShowProgress>(
-      `/api/proxy/tracking/shows/${showId}/progress`
+      `/api/proxy/tracking/shows/${resolvedShowId}/progress`
     );
     setProgress(prog);
     setWatchedEpisodeIds(new Set(prog.watched_episode_ids || []));
-  }, [showId, user]);
+  }, [resolvedShowId, user]);
 
   useEffect(() => {
+    if (!paramLocalId && !paramTmdbId) return;
     let active = true;
-    apiFetchCached<ShowDetail>(`/api/proxy/catalog/shows/${showId}`, 120_000)
+    const endpoint = paramTmdbId
+      ? `/api/proxy/catalog/tmdb/shows/${paramTmdbId}`
+      : `/api/proxy/catalog/shows/${paramLocalId}`;
+    apiFetchCached<ShowDetail>(endpoint, 120_000)
       .then((showData) => {
         if (!active) return;
         setShow(showData);
@@ -78,6 +89,11 @@ export default function ShowDetailPage() {
           );
         }
       })
+      .catch((err) => {
+        if (active) {
+          setLoadError(err instanceof ApiError ? err.message : "Failed to load show.");
+        }
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -85,12 +101,12 @@ export default function ShowDetailPage() {
     return () => {
       active = false;
     };
-  }, [showId]);
+  }, [paramLocalId, paramTmdbId]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !resolvedShowId) return;
     let active = true;
-    apiFetch<ShowProgress>(`/api/proxy/tracking/shows/${showId}/progress`)
+    apiFetch<ShowProgress>(`/api/proxy/tracking/shows/${resolvedShowId}/progress`)
       .then((prog) => {
         if (!active) return;
         setProgress(prog);
@@ -100,7 +116,7 @@ export default function ShowDetailPage() {
     return () => {
       active = false;
     };
-  }, [showId, user]);
+  }, [resolvedShowId, user]);
 
   useEffect(() => {
     if (!catchUpTarget) return;
@@ -255,7 +271,7 @@ export default function ShowDetailPage() {
       const endpoint =
         unwatchTarget.kind === "season"
           ? `/api/proxy/tracking/seasons/${unwatchTarget.seasonId}/watch`
-          : `/api/proxy/tracking/shows/${showId}/watch`;
+          : `/api/proxy/tracking/shows/${resolvedShowId}/watch`;
       await apiFetch(endpoint, { method: "DELETE" });
       await refreshProgress();
       setUnwatchTarget(null);
@@ -312,7 +328,11 @@ export default function ShowDetailPage() {
     return <div className="py-12 text-center text-slate-400">Loading show...</div>;
   }
   if (!show) {
-    return <div className="py-12 text-center text-slate-400">Show not found.</div>;
+    return (
+      <div className="py-12 text-center text-slate-400">
+        {loadError ?? "Show not found."}
+      </div>
+    );
   }
 
   const poster = tmdbImageUrl(show.poster_path, "w500");
