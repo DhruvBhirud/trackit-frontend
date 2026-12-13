@@ -138,7 +138,52 @@ export interface CatalogGenres {
   movie: CatalogGenre[];
   tv: CatalogGenre[];
 }
-export type UserStats = components["schemas"]["UserStatsOut"];
+export interface MonthlyWatchStat {
+  month: string;
+  label: string;
+  watch_minutes: number;
+  movies_count: number;
+  episodes_count: number;
+}
+
+export interface NamedStatBucket {
+  name: string;
+  count: number;
+  watch_minutes: number;
+}
+
+export interface YearInReviewTopItem {
+  item_type: "movie" | "show" | string;
+  title: string;
+  poster_path: string;
+  plays: number;
+  watch_minutes: number;
+  local_id: number;
+}
+
+export type UserStats = components["schemas"]["UserStatsOut"] & {
+  available_years?: number[];
+  monthly_watch_time?: MonthlyWatchStat[];
+  top_genres?: NamedStatBucket[];
+  release_decades?: NamedStatBucket[];
+};
+
+export interface YearlyStats {
+  year: number;
+  available_years: number[];
+  total_watch_minutes: number;
+  movies_watched: number;
+  episodes_watched: number;
+  unique_shows_watched: number;
+  active_days: number;
+  longest_streak_days: number;
+  top_month: MonthlyWatchStat | null;
+  monthly_watch_time: MonthlyWatchStat[];
+  top_genres: NamedStatBucket[];
+  release_decades: NamedStatBucket[];
+  top_movies: YearInReviewTopItem[];
+  top_shows: YearInReviewTopItem[];
+}
 export type OAuthClient = components["schemas"]["OAuthClientOut"];
 export type OAuthClientCreated = components["schemas"]["OAuthClientCreatedOut"];
 
