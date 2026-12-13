@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, Globe, PlayCircle } from "lucide-react";
+import { Check, ExternalLink, Globe, PlayCircle } from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
 import {
   apiFetchCached,
   tmdbImageUrl,
@@ -71,12 +72,17 @@ interface WhereToWatchProps {
 }
 
 export function WhereToWatch({ mediaType, localId, title }: WhereToWatchProps) {
+  const { user } = useAuth();
   const [regionOverride, setRegionOverride] = useState<string | null>(null);
   const [data, setData] = useState<WatchProviders | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<boolean>(false);
 
-  const region = regionOverride ?? data?.region ?? "US";
+  const region = regionOverride ?? data?.region ?? user?.watch_region ?? "US";
+  const subscribedIds = useMemo(
+    () => new Set((user?.streaming_subscriptions ?? []).map((s) => s.provider_id)),
+    [user?.streaming_subscriptions]
+  );
 
   const regionNames = useMemo(() => {
     try {
@@ -222,6 +228,7 @@ export function WhereToWatch({ mediaType, localId, title }: WhereToWatchProps) {
                       title,
                       data?.link ?? null
                     );
+                    const isSubscribed = subscribedIds.has(provider.provider_id);
                     const content = (
                       <>
                         {logo ? (
@@ -238,11 +245,21 @@ export function WhereToWatch({ mediaType, localId, title }: WhereToWatchProps) {
                         <span className="text-xs font-medium text-slate-200">
                           {provider.provider_name}
                         </span>
+                        {isSubscribed && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                            <Check className="h-2.5 w-2.5" />
+                            Plan
+                          </span>
+                        )}
                         {href ? (
                           <ExternalLink className="h-3 w-3 shrink-0 text-slate-400 transition group-hover:text-indigo-300" />
                         ) : null}
                       </>
                     );
+
+                    const cardClasses = isSubscribed
+                      ? "border-emerald-500/50 bg-emerald-500/10 hover:border-emerald-400/70"
+                      : "border-slate-800 bg-slate-950/80 hover:border-indigo-500/50 hover:bg-slate-800/80";
 
                     return href ? (
                       <a
@@ -251,14 +268,14 @@ export function WhereToWatch({ mediaType, localId, title }: WhereToWatchProps) {
                         target="_blank"
                         rel="noopener noreferrer"
                         title={`Open ${title} on ${provider.provider_name}`}
-                        className="group flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/80 px-2.5 py-1.5 transition hover:border-indigo-500/50 hover:bg-slate-800/80"
+                        className={`group flex items-center gap-2 rounded-xl border px-2.5 py-1.5 transition ${cardClasses}`}
                       >
                         {content}
                       </a>
                     ) : (
                       <div
                         key={`${bucket.key}-${provider.provider_id}`}
-                        className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/80 px-2.5 py-1.5"
+                        className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 ${cardClasses}`}
                       >
                         {content}
                       </div>

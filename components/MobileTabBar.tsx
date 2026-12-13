@@ -37,6 +37,7 @@ const moreItems = [
   { href: "/community", label: "Community", icon: Users },
   { href: "/stats", label: "Watch Stats", icon: BarChart3 },
   { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },
+  { href: "/settings/subscriptions", label: "Streaming Subscriptions", icon: Tv },
   { href: "/settings/notifications", label: "Notification Settings", icon: Bell },
   { href: "/settings/api-apps", label: "Developer API Apps", icon: KeyRound },
   { href: "/activate", label: "Activate Device", icon: Tv },

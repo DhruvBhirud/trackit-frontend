@@ -1,9 +1,17 @@
 import type { components } from "./schema";
 
+export interface StreamingSubscription {
+  provider_id: number;
+  provider_name: string;
+  logo_path: string;
+}
+
 export type User = components["schemas"]["UserOut"] & {
   is_private?: boolean;
   notify_new_episodes?: boolean;
   notify_movie_releases?: boolean;
+  watch_region?: string;
+  streaming_subscriptions?: StreamingSubscription[];
   has_custom_tmdb_api_key?: boolean;
   tmdb_api_key_masked?: string | null;
 };

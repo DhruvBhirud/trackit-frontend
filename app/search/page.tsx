@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import {
   Calendar,
+  Check,
   Film,
   Flame,
   Search as SearchIcon,
@@ -13,6 +15,7 @@ import {
   Tv,
   X,
 } from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DiscoverCard } from "@/components/DiscoverCard";
 import { Pagination } from "@/components/Pagination";
@@ -79,6 +82,7 @@ function emptyPage(): PaginatedResponse<SearchResult> {
 
 function SearchContent({ urlQuery }: { urlQuery: string }) {
   const router = useRouter();
+  const { user } = useAuth();
 
   const [queryInput, setQueryInput] = useState(urlQuery);
   const [mediaType, setMediaType] = useState<"multi" | "tv" | "movie">("multi");
@@ -93,6 +97,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     "" | "popular" | "top_rated" | "newest" | "soonest"
   >("");
   const [parentSafeOnly, setParentSafeOnly] = useState(false);
+  const [mySubscriptionsOnly, setMySubscriptionsOnly] = useState(false);
 
   const [tvPage, setTvPage] = useState(1);
   const [moviePage, setMoviePage] = useState(1);
@@ -118,7 +123,12 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
   const showMoviesSection = mediaType !== "tv";
   const isSearchMode = activeQuery !== null;
   const hasBrowseFilters = Boolean(
-    selectedGenre || selectedCountry || selectedTheme || selectedSort || parentSafeOnly
+    selectedGenre ||
+      selectedCountry ||
+      selectedTheme ||
+      selectedSort ||
+      parentSafeOnly ||
+      mySubscriptionsOnly
   );
 
   useEffect(() => {
@@ -147,6 +157,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     if (selectedTheme) params.set("theme", selectedTheme);
     if (selectedSort) params.set("sort", selectedSort);
     if (parentSafeOnly) params.set("parent_safe", "true");
+    if (mySubscriptionsOnly) params.set("my_subscriptions", "true");
     return `/api/proxy/catalog/discover?${params.toString()}`;
   }
 
@@ -180,6 +191,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     selectedTheme,
     selectedSort,
     parentSafeOnly,
+    mySubscriptionsOnly,
   ]);
 
   useEffect(() => {
@@ -212,6 +224,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     selectedTheme,
     selectedSort,
     parentSafeOnly,
+    mySubscriptionsOnly,
   ]);
 
   const showDedicatedUpcoming = !isSearchMode && category !== "upcoming";
@@ -230,6 +243,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     if (selectedTheme) params.set("theme", selectedTheme);
     if (selectedSort === "soonest") params.set("sort", "soonest");
     if (parentSafeOnly) params.set("parent_safe", "true");
+    if (mySubscriptionsOnly) params.set("my_subscriptions", "true");
 
     apiFetch<PaginatedResponse<SearchResult>>(`/api/proxy/catalog/discover?${params.toString()}`)
       .then((data) => {
@@ -253,6 +267,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     selectedTheme,
     selectedSort,
     parentSafeOnly,
+    mySubscriptionsOnly,
   ]);
 
   function resetBrowsePagesAndLoading() {
@@ -270,6 +285,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     setSelectedTheme("");
     setSelectedSort("");
     setParentSafeOnly(false);
+    setMySubscriptionsOnly(false);
     resetBrowsePagesAndLoading();
   }
 
@@ -726,6 +742,32 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
               <ShieldCheck className="h-3.5 w-3.5" />
               Parent-Safe Only
             </button>
+
+            {user && (user.streaming_subscriptions?.length ?? 0) > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  resetBrowsePagesAndLoading();
+                  setMySubscriptionsOnly((v) => !v);
+                }}
+                aria-pressed={mySubscriptionsOnly}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                  mySubscriptionsOnly
+                    ? "border-indigo-500/60 bg-indigo-500/20 text-indigo-200"
+                    : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                <Check className="h-3.5 w-3.5" />
+                My Subscriptions ({user.streaming_subscriptions?.length})
+              </button>
+            ) : user ? (
+              <Link
+                href="/settings/subscriptions"
+                className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-400 hover:border-indigo-500/50 hover:text-indigo-300"
+              >
+                + Add Subscriptions
+              </Link>
+            ) : null}
 
             {hasBrowseFilters && (
               <button

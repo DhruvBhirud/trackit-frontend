@@ -524,6 +524,13 @@ export default function UserProfilePage() {
                   Alerts
                 </Link>
                 <Link
+                  href="/settings/subscriptions"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 sm:w-auto"
+                >
+                  <Tv className="h-3.5 w-3.5 text-emerald-400" />
+                  Subscriptions
+                </Link>
+                <Link
                   href="/dashboard"
                   className="inline-flex w-full items-center justify-center rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 sm:w-auto"
                 >

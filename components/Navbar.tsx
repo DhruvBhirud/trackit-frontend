@@ -62,6 +62,7 @@ const moreNavItems = [
   { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },
   { href: "/settings/api-apps", label: "API Apps", icon: KeyRound },
   { href: "/settings/tmdb", label: "TMDB API Key", icon: Settings },
+  { href: "/settings/subscriptions", label: "Subscriptions", icon: Tv },
   { href: "/settings/notifications", label: "Notification Settings", icon: Bell },
   { href: "/activate", label: "Activate Device", icon: Tv },
 ];
