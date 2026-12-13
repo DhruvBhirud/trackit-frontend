@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { AddToListButton } from "@/components/AddToListButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DiscoverCard } from "@/components/DiscoverCard";
+import { HorizontalCarousel } from "@/components/HorizontalCarousel";
 import { Pagination } from "@/components/Pagination";
 import {
   apiFetch,
@@ -463,7 +464,7 @@ export default function DashboardPage() {
               You&apos;re all caught up! Watch an episode from any tracked show to add it to Up Next.
             </div>
           ) : (
-            <div className="flex gap-4 overflow-x-auto pb-2">
+            <HorizontalCarousel className="gap-4 pb-1" fadeColorClass="from-[#090b10]">
               {upNextData.items.map(({ show, progress }) => {
                 const nextEp = progress.next_episode;
                 if (!nextEp) return null;
@@ -546,7 +547,7 @@ export default function DashboardPage() {
                   </div>
                 );
               })}
-            </div>
+            </HorizontalCarousel>
           )}
         </section>
       )}

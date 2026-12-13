@@ -390,7 +390,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
       </div>
 
       {/* Main Tabs */}
-      <div className="flex max-w-full gap-2 overflow-x-auto border-b border-slate-800/80 pb-3">
+      <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto border-b border-slate-800/80 pb-3">
         {user && (
           <button
             type="button"

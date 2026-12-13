@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Clapperboard, ExternalLink, Play, Sparkles, UserRound, Users, X } from "lucide-react";
+import { HorizontalCarousel } from "@/components/HorizontalCarousel";
 import {
   apiFetch,
   ApiError,
@@ -86,7 +87,7 @@ export function TitleExtrasSection({
             <h2 className="text-base font-semibold text-white">Trailers &amp; Videos</h2>
           </div>
 
-          <div className="flex gap-3 overflow-x-auto pb-1">
+          <HorizontalCarousel className="gap-3 pb-1">
             {trailers.map((video) => {
               const isYoutube = video.site.toLowerCase() === "youtube";
               const thumbUrl = isYoutube
@@ -151,7 +152,7 @@ export function TitleExtrasSection({
                 </div>
               );
             })}
-          </div>
+          </HorizontalCarousel>
         </section>
       )}
 
@@ -178,7 +179,7 @@ export function TitleExtrasSection({
           )}
 
           {cast.length > 0 && (
-            <div className="flex gap-3 overflow-x-auto pb-1">
+            <HorizontalCarousel className="gap-3 pb-1">
               {cast.map((person) => {
                 const avatar = tmdbImageUrl(person.profile_path, "w185");
                 return (
@@ -212,7 +213,7 @@ export function TitleExtrasSection({
                   </div>
                 );
               })}
-            </div>
+            </HorizontalCarousel>
           )}
         </section>
       )}
@@ -231,7 +232,7 @@ export function TitleExtrasSection({
             </p>
           )}
 
-          <div className="flex gap-3 overflow-x-auto pb-1">
+          <HorizontalCarousel className="gap-3 pb-1">
             {similar.map((item) => {
               const poster = tmdbImageUrl(item.poster_path, "w185");
               const isBusy = openingTmdbId === item.tmdb_id;
@@ -269,7 +270,7 @@ export function TitleExtrasSection({
                 </button>
               );
             })}
-          </div>
+          </HorizontalCarousel>
         </section>
       )}
 
