@@ -12,6 +12,7 @@ import {
   History,
   KeyRound,
   LayoutDashboard,
+  ListOrdered,
   Menu,
   Search,
   Tv,
@@ -29,6 +30,7 @@ const primaryTabs = [
 ];
 
 const moreItems = [
+  { href: "/lists", label: "Custom Lists", icon: ListOrdered },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/history", label: "Watch History", icon: History },
   { href: "/community", label: "Community", icon: Users },

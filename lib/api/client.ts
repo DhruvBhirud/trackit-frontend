@@ -96,6 +96,32 @@ export interface WatchHistoryItem {
   show: Show | null;
   episode: Episode | null;
 }
+export interface CustomListItem {
+  id: number;
+  list_id: number;
+  item_type: "movie" | "show" | string;
+  position: number;
+  notes: string | null;
+  added_at: string;
+  movie: Movie | null;
+  show: Show | null;
+}
+export interface CustomListSummary {
+  id: number;
+  user_id: number;
+  owner_username: string;
+  name: string;
+  description: string | null;
+  is_public: boolean;
+  items_count: number;
+  created_at: string;
+  updated_at: string;
+  contains_item: boolean;
+  preview_posters: string[];
+}
+export interface CustomListDetail extends CustomListSummary {
+  items: CustomListItem[];
+}
 export type WatchlistItem = components["schemas"]["WatchlistItemOut"];
 export type Rating = components["schemas"]["RatingOut"];
 export type SearchResult = components["schemas"]["SearchResultItem"] & {

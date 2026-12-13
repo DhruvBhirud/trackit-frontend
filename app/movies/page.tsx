@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Bookmark, Check, Film, Flame, Plus, Search, Star, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { AddToListButton } from "@/components/AddToListButton";
 import { DiscoverCard } from "@/components/DiscoverCard";
 import { Pagination } from "@/components/Pagination";
 import {
@@ -430,6 +431,13 @@ export default function MoviesPage() {
                           />
                           <span>{watchlist_id ? "Watchlisted" : "Watchlist"}</span>
                         </button>
+                        <AddToListButton
+                          itemType="movie"
+                          localId={movie.id}
+                          tmdbId={movie.tmdb_id}
+                          title={movie.title}
+                          variant="compact"
+                        />
                       </div>
                     </div>
                   </div>

@@ -10,6 +10,7 @@ import {
   Film,
   Globe,
   KeyRound,
+  ListOrdered,
   Lock,
   Search,
   Star,
@@ -29,6 +30,7 @@ import {
   apiFetch,
   ApiError,
   CommunityUserSummary,
+  CustomListSummary,
   FollowStatus,
   PaginatedResponse,
   PublicUserMovie,
@@ -40,7 +42,7 @@ import {
 } from "@/lib/api/client";
 import { useBusySet } from "@/lib/hooks/useBusySet";
 
-type ProfileTab = "shows" | "movies" | "watchlist" | "followers" | "following";
+type ProfileTab = "shows" | "movies" | "watchlist" | "lists" | "followers" | "following";
 
 const PAGE_LIMIT = 12;
 
@@ -91,6 +93,10 @@ export default function UserProfilePage() {
   const [wlPage, setWlPage] = useState(1);
   const [wlData, setWlData] = useState<PaginatedResponse<WatchlistItem>>(emptyPage);
   const [loadingWl, setLoadingWl] = useState(false);
+
+  // Lists state
+  const [userLists, setUserLists] = useState<CustomListSummary[]>([]);
+  const [loadingLists, setLoadingLists] = useState(false);
 
   // Followers / Following state
   const [followersPage, setFollowersPage] = useState(1);
@@ -192,6 +198,24 @@ export default function UserProfilePage() {
   }, [tab, profile, canViewLibrary, wlPage, wlFilter]);
 
   useEffect(() => {
+    if (tab !== "lists" || !profile || !canViewLibrary) return;
+    let active = true;
+    apiFetch<CustomListSummary[]>(
+      `/api/proxy/lists/users/${encodeURIComponent(profile.username)}`
+    )
+      .then((res) => {
+        if (active) setUserLists(res);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingLists(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, profile, canViewLibrary]);
+
+  useEffect(() => {
     if (tab !== "followers" || !profile || !canViewLibrary) return;
     let active = true;
     apiFetch<PaginatedResponse<CommunityUserSummary>>(
@@ -232,6 +256,7 @@ export default function UserProfilePage() {
     if (next === "shows") setLoadingShows(true);
     if (next === "movies") setLoadingMovies(true);
     if (next === "watchlist") setLoadingWl(true);
+    if (next === "lists") setLoadingLists(true);
     if (next === "followers") setLoadingFollowers(true);
     if (next === "following") setLoadingFollowing(true);
   }
@@ -642,6 +667,7 @@ export default function UserProfilePage() {
                 { id: "shows", label: "Shows", icon: Tv },
                 { id: "movies", label: "Movies", icon: Film },
                 { id: "watchlist", label: "Want to Watch", icon: Bookmark },
+                { id: "lists", label: "Lists", icon: ListOrdered },
                 { id: "followers", label: "Followers", icon: Users },
                 { id: "following", label: "Following", icon: UserCheck },
               ] as const
@@ -990,6 +1016,85 @@ export default function UserProfilePage() {
                     }}
                   />
                 </>
+              )}
+            </div>
+          )}
+
+          {/* Lists Tab */}
+          {tab === "lists" && (
+            <div className="space-y-4">
+              {isSelf && (
+                <div className="flex justify-end">
+                  <Link
+                    href="/lists"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+                  >
+                    <ListOrdered className="h-3.5 w-3.5" />
+                    Manage My Lists
+                  </Link>
+                </div>
+              )}
+
+              {loadingLists ? (
+                <div className="py-8 text-sm text-slate-400">Loading custom lists...</div>
+              ) : userLists.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
+                  {isSelf
+                    ? "You haven't created any custom lists yet."
+                    : `@${profile.username} hasn't shared any public lists yet.`}
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {userLists.map((list) => (
+                    <Link
+                      key={list.id}
+                      href={`/lists/${list.id}`}
+                      className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-4 transition hover:border-indigo-500/40"
+                    >
+                      <div>
+                        <div className="mb-3 grid h-24 grid-cols-4 gap-1.5 overflow-hidden rounded-xl bg-slate-950/70 p-1.5">
+                          {[0, 1, 2, 3].map((idx) => {
+                            const img = tmdbImageUrl(list.preview_posters[idx], "w185");
+                            return (
+                              <div
+                                key={idx}
+                                className="relative h-full overflow-hidden rounded-lg bg-slate-800/70"
+                              >
+                                {img ? (
+                                  <Image
+                                    src={img}
+                                    alt=""
+                                    fill
+                                    className="object-cover"
+                                    sizes="80px"
+                                  />
+                                ) : null}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="truncate text-sm font-semibold text-white">
+                            {list.name}
+                          </h3>
+                          {list.is_public ? (
+                            <Globe className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                          ) : (
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                          )}
+                        </div>
+                        {list.description && (
+                          <p className="mt-1 line-clamp-2 text-xs text-slate-400">
+                            {list.description}
+                          </p>
+                        )}
+                      </div>
+                      <p className="mt-3 text-xs font-medium text-indigo-400">
+                        {list.items_count} {list.items_count === 1 ? "title" : "titles"}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
               )}
             </div>
           )}

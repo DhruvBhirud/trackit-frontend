@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Bookmark, CalendarClock, Check } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { AddToListButton } from "@/components/AddToListButton";
 import { RatingBar } from "@/components/RatingBar";
 import { TitleExtrasSection } from "@/components/TitleExtrasSection";
 import { WhereToWatch } from "@/components/WhereToWatch";
@@ -203,6 +204,13 @@ export default function MovieDetailPage() {
                   <Bookmark className="h-4 w-4 text-cyan-400" />
                   {status?.watchlist_id ? "Remove from Watchlist" : "Add to Watchlist"}
                 </button>
+
+                <AddToListButton
+                  itemType="movie"
+                  localId={movie.id}
+                  tmdbId={movie.tmdb_id}
+                  title={movie.title}
+                />
               </div>
 
               {backdateOpen && (

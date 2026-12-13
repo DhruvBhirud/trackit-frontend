@@ -5,6 +5,7 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Bookmark, CalendarDays, Check, CheckCheck, Eye, EyeOff, Flame, PlayCircle, Plus, Search, Tv, X } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { AddToListButton } from "@/components/AddToListButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { DiscoverCard } from "@/components/DiscoverCard";
 import { Pagination } from "@/components/Pagination";
@@ -695,6 +696,13 @@ export default function DashboardPage() {
                               />
                               {progress.watchlist_id ? "Watchlisted" : "Watchlist"}
                             </button>
+                            <AddToListButton
+                              itemType="show"
+                              localId={show.id}
+                              tmdbId={show.tmdb_id}
+                              title={show.name}
+                              variant="micro"
+                            />
                             {progress.status !== "completed" && !progress.hidden && (
                               <button
                                 type="button"

@@ -20,6 +20,7 @@ import {
   History,
   KeyRound,
   LayoutDashboard,
+  ListOrdered,
   LogOut,
   Search,
   Settings,
@@ -54,6 +55,7 @@ const primaryNavItems = [
 ];
 
 const moreNavItems = [
+  { href: "/lists", label: "Custom Lists", icon: ListOrdered },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/history", label: "Watch History", icon: History },
   { href: "/stats", label: "Watch Stats", icon: BarChart3 },

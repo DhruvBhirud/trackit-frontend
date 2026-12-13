@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Bookmark, Calendar, Check, CheckCheck, Download, ExternalLink } from "lucide-react";
+import { AddToListButton } from "@/components/AddToListButton";
 import { formatReleaseDate, SearchResult, tmdbImageUrl } from "@/lib/api/client";
 
 interface DiscoverCardProps {
@@ -156,6 +157,14 @@ export function DiscoverCard({
               <span>{watchlistBusy ? "..." : inWatchlist ? "Watchlisted" : "Watchlist"}</span>
             </button>
           )}
+
+          <AddToListButton
+            itemType={item.media_type === "movie" ? "movie" : "show"}
+            localId={item.local_id}
+            tmdbId={item.tmdb_id}
+            title={item.title}
+            variant="compact"
+          />
         </div>
       </div>
     </div>

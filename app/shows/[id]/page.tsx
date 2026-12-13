@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Bookmark, CalendarClock, Check, CheckCheck, Eye, EyeOff, Layers, ListChecks, RotateCcw, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { AddToListButton } from "@/components/AddToListButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
 import { RatingBar } from "@/components/RatingBar";
@@ -416,6 +417,12 @@ export default function ShowDetailPage() {
                   <Bookmark className="h-3.5 w-3.5 text-cyan-400" />
                   {progress?.watchlist_id ? "Remove from Watchlist" : "Add to Watchlist"}
                 </button>
+                <AddToListButton
+                  itemType="show"
+                  localId={show.id}
+                  tmdbId={show.tmdb_id}
+                  title={show.name}
+                />
                 <button
                   type="button"
                   disabled={busy}
