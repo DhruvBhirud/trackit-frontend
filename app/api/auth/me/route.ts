@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { TOKEN_COOKIE } from "../login/route";
+import { sessionCookieOptions, TOKEN_COOKIE } from "../login/route";
 
 const API_BASE =
   process.env.API_INTERNAL_BASE_URL ||
@@ -12,13 +12,19 @@ export async function GET(req: NextRequest) {
   if (!token) {
     return NextResponse.json({ user: null }, { status: 401 });
   }
-  const upstream = await fetch(`${API_BASE}/api/v1/auth/me`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
-  if (!upstream.ok) {
-    return NextResponse.json({ user: null }, { status: upstream.status });
+  try {
+    const upstream = await fetch(`${API_BASE}/api/v1/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!upstream.ok) {
+      return NextResponse.json({ user: null }, { status: upstream.status });
+    }
+    const user = await upstream.json();
+    const res = NextResponse.json({ user }, { status: 200 });
+    res.cookies.set(TOKEN_COOKIE, token, sessionCookieOptions());
+    return res;
+  } catch {
+    return NextResponse.json({ user: null }, { status: 503 });
   }
-  const user = await upstream.json();
-  return NextResponse.json({ user }, { status: 200 });
 }

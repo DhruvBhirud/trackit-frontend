@@ -34,11 +34,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         setUser(data.user ?? null);
-      } else {
+      } else if (res.status === 401) {
         setUser(null);
       }
     } catch {
-      setUser(null);
+      // Preserve existing user session across transient network errors.
     } finally {
       setLoading(false);
     }
@@ -46,24 +46,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then(async (res) => {
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const loadSession = async (allowRetry: boolean) => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
         if (!active) return;
         if (res.ok) {
           const data = await res.json();
           setUser(data.user ?? null);
-        } else {
-          setUser(null);
+          setLoading(false);
+          return;
         }
-      })
-      .catch(() => {
-        if (active) setUser(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+        if (res.status === 401) {
+          setUser(null);
+          setLoading(false);
+          return;
+        }
+        if (allowRetry) {
+          retryTimer = setTimeout(() => {
+            if (active) void loadSession(false);
+          }, 1500);
+          return;
+        }
+      } catch {
+        if (!active) return;
+        if (allowRetry) {
+          retryTimer = setTimeout(() => {
+            if (active) void loadSession(false);
+          }, 1500);
+          return;
+        }
+      }
+      if (active) setLoading(false);
+    };
+
+    void loadSession(true);
     return () => {
       active = false;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, []);
 

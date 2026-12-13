@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { TOKEN_COOKIE } from "../login/route";
+import { sessionCookieOptions, TOKEN_COOKIE } from "../login/route";
 
 const API_BASE =
   process.env.API_INTERNAL_BASE_URL ||
@@ -19,12 +19,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(data, { status: upstream.status });
   }
   const res = NextResponse.json({ user: data.user }, { status: 201 });
-  res.cookies.set(TOKEN_COOKIE, data.access_token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-  });
+  res.cookies.set(TOKEN_COOKIE, data.access_token, sessionCookieOptions());
   return res;
 }
