@@ -6,8 +6,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Bookmark, Check } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { RatingBar } from "@/components/RatingBar";
+import { TitleExtrasSection } from "@/components/TitleExtrasSection";
 import { WhereToWatch } from "@/components/WhereToWatch";
-import { apiFetch, apiFetchCached, ApiError, Movie, tmdbImageUrl } from "@/lib/api/client";
+import { apiFetch, apiFetchCached, ApiError, MovieDetail, tmdbImageUrl } from "@/lib/api/client";
 
 interface MovieUserStatus {
   watched: boolean;
@@ -21,7 +22,7 @@ export default function MovieDetailPage() {
   const { user } = useAuth();
   const movieId = params.id;
 
-  const [movie, setMovie] = useState<Movie | null>(null);
+  const [movie, setMovie] = useState<MovieDetail | null>(null);
   const [status, setStatus] = useState<MovieUserStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionBusy, setActionBusy] = useState(false);
@@ -37,7 +38,7 @@ export default function MovieDetailPage() {
 
   useEffect(() => {
     let active = true;
-    apiFetchCached<Movie>(`/api/proxy/catalog/movies/${movieId}`, 120_000)
+    apiFetchCached<MovieDetail>(`/api/proxy/catalog/movies/${movieId}`, 120_000)
       .then((m) => {
         if (active) setMovie(m);
       })
@@ -189,6 +190,14 @@ export default function MovieDetailPage() {
       </div>
 
       <WhereToWatch mediaType="movie" localId={movie.id} title={movie.title} />
+
+      <TitleExtrasSection
+        mediaType="movie"
+        cast={movie.cast}
+        crew={movie.crew}
+        trailers={movie.trailers}
+        similar={movie.similar}
+      />
     </div>
   );
 }

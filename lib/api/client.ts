@@ -6,8 +6,41 @@ export type User = components["schemas"]["UserOut"] & {
   tmdb_api_key_masked?: string | null;
 };
 export type Movie = components["schemas"]["MovieOut"];
+export interface CastMember {
+  id: number;
+  name: string;
+  character: string;
+  profile_path: string;
+}
+export interface CrewMember {
+  id: number;
+  name: string;
+  job: string;
+  department: string;
+  profile_path: string;
+}
+export interface TrailerVideo {
+  id: string;
+  name: string;
+  site: string;
+  key: string;
+  type: string;
+  official: boolean;
+  url: string;
+}
+export type MovieDetail = Movie & {
+  cast?: CastMember[];
+  crew?: CrewMember[];
+  trailers?: TrailerVideo[];
+  similar?: SearchResult[];
+};
 export type Show = components["schemas"]["ShowOut"];
-export type ShowDetail = components["schemas"]["ShowDetailOut"];
+export type ShowDetail = components["schemas"]["ShowDetailOut"] & {
+  cast?: CastMember[];
+  crew?: CrewMember[];
+  trailers?: TrailerVideo[];
+  similar?: SearchResult[];
+};
 export type Season = components["schemas"]["SeasonOut"];
 export type Episode = components["schemas"]["EpisodeOut"];
 export type ShowProgress = components["schemas"]["ShowProgressOut"] & {

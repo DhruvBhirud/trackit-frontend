@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Pagination } from "@/components/Pagination";
 import { RatingBar } from "@/components/RatingBar";
+import { TitleExtrasSection } from "@/components/TitleExtrasSection";
 import { WhereToWatch } from "@/components/WhereToWatch";
 import {
   apiFetch,
@@ -443,6 +444,14 @@ export default function ShowDetailPage() {
       </div>
 
       <WhereToWatch mediaType="tv" localId={show.id} title={show.name} />
+
+      <TitleExtrasSection
+        mediaType="tv"
+        cast={show.cast}
+        crew={show.crew}
+        trailers={show.trailers}
+        similar={show.similar}
+      />
 
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
