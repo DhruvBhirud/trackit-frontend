@@ -318,12 +318,33 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     router.push("/search");
   }
 
-  function updateItemLocalId(media: string, tmdbId: number, localId: number) {
+  function updateItemWatchedState(media: string, tmdbId: number, localId: number) {
     const patch = (prev: PaginatedResponse<SearchResult>) => ({
       ...prev,
-      items: prev.items.map((x) =>
-        x.media_type === media && x.tmdb_id === tmdbId ? { ...x, local_id: localId } : x
-      ),
+      items: prev.items.map((x) => {
+        if (x.media_type !== media || x.tmdb_id !== tmdbId) return x;
+        if (media === "movie") {
+          return {
+            ...x,
+            local_id: localId,
+            watchlist_id: null,
+            watched: true,
+            plays: (x.plays ?? 0) + 1,
+            progress_percent: 100,
+            watch_status: "completed",
+          };
+        }
+        const aired = x.aired_episodes ?? 0;
+        return {
+          ...x,
+          local_id: localId,
+          watchlist_id: null,
+          watched: true,
+          progress_percent: 100,
+          episodes_watched: aired > 0 ? aired : Math.max(x.episodes_watched ?? 0, 1),
+          watch_status: "completed",
+        };
+      }),
     });
     if (media === "movie") {
       setMovieData(patch);
@@ -335,6 +356,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
 
   async function markMovieWatched(item: SearchResult) {
     const key = `${item.media_type}-${item.tmdb_id}`;
+    const alreadyWatched = Boolean(watchedKeys.has(key) || item.watched || (item.plays ?? 0) > 0);
     marking.add(key);
     setError(null);
     setNotice(null);
@@ -348,9 +370,13 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
         localId = imported.id;
       }
       await apiFetch(`/api/proxy/tracking/movies/${localId}/watch`, { method: "POST" });
-      updateItemLocalId("movie", item.tmdb_id, localId);
+      updateItemWatchedState("movie", item.tmdb_id, localId);
       setWatchedKeys((prev) => new Set(prev).add(key));
-      setNotice(`Marked "${item.title}" as watched.`);
+      setNotice(
+        alreadyWatched
+          ? `Logged rewatch for "${item.title}".`
+          : `Marked "${item.title}" as watched.`
+      );
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -368,6 +394,12 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     if (!confirmShow) return;
     const item = confirmShow;
     const key = `${item.media_type}-${item.tmdb_id}`;
+    const isCompleted = Boolean(
+      watchedKeys.has(key) ||
+        item.watched ||
+        item.watch_status === "completed" ||
+        (item.progress_percent ?? 0) >= 100
+    );
     setConfirmBusy(true);
     marking.add(key);
     setError(null);
@@ -381,10 +413,17 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
         );
         localId = imported.id;
       }
-      await apiFetch(`/api/proxy/tracking/shows/${localId}/watch`, { method: "POST" });
-      updateItemLocalId("tv", item.tmdb_id, localId);
+      await apiFetch(`/api/proxy/tracking/shows/${localId}/watch`, {
+        method: "POST",
+        body: isCompleted ? JSON.stringify({ rewatch: true }) : undefined,
+      });
+      updateItemWatchedState("tv", item.tmdb_id, localId);
       setWatchedKeys((prev) => new Set(prev).add(key));
-      setNotice(`Marked all aired episodes of "${item.title}" as watched.`);
+      setNotice(
+        isCompleted
+          ? `Logged full rewatch of "${item.title}".`
+          : `Marked all aired episodes of "${item.title}" as watched.`
+      );
       setConfirmShow(null);
     } catch (err) {
       setError(
@@ -920,13 +959,34 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
 
       <ConfirmDialog
         open={confirmShow !== null}
-        title="Mark all episodes as watched?"
+        title={
+          confirmShow &&
+          (watchedKeys.has(`${confirmShow.media_type}-${confirmShow.tmdb_id}`) ||
+            confirmShow.watched ||
+            confirmShow.watch_status === "completed" ||
+            (confirmShow.progress_percent ?? 0) >= 100)
+            ? "Log full show rewatch?"
+            : "Mark all episodes as watched?"
+        }
         description={
           confirmShow
-            ? `This will import "${confirmShow.title}" (if needed) and mark all aired episodes as watched.`
+            ? watchedKeys.has(`${confirmShow.media_type}-${confirmShow.tmdb_id}`) ||
+              confirmShow.watched ||
+              confirmShow.watch_status === "completed" ||
+              (confirmShow.progress_percent ?? 0) >= 100
+              ? `This will log another watch for every aired episode of "${confirmShow.title}".`
+              : `This will import "${confirmShow.title}" (if needed) and mark all aired episodes as watched.`
             : ""
         }
-        confirmLabel="Mark All Watched"
+        confirmLabel={
+          confirmShow &&
+          (watchedKeys.has(`${confirmShow.media_type}-${confirmShow.tmdb_id}`) ||
+            confirmShow.watched ||
+            confirmShow.watch_status === "completed" ||
+            (confirmShow.progress_percent ?? 0) >= 100)
+            ? "Log Rewatch"
+            : "Mark All Watched"
+        }
         loading={confirmBusy}
         onConfirm={confirmMarkShowAllWatched}
         onCancel={() => setConfirmShow(null)}

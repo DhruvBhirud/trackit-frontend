@@ -315,6 +315,12 @@ export default function DashboardPage() {
         await Promise.all([loadUpNext(), loadShows()]);
       } else {
         const item = confirmTarget.item;
+        const isCompleted = Boolean(
+          watchedDiscoverIds.has(item.tmdb_id) ||
+            item.watched ||
+            item.watch_status === "completed" ||
+            (item.progress_percent ?? 0) >= 100
+        );
         let localId = item.local_id;
         if (!localId) {
           const imported = await apiFetch<{ id: number }>(
@@ -325,15 +331,30 @@ export default function DashboardPage() {
         }
         await apiFetch(`/api/proxy/tracking/shows/${localId}/watch`, {
           method: "POST",
+          body: isCompleted ? JSON.stringify({ rewatch: true }) : undefined,
         });
         setDiscoverData((prev) => ({
           ...prev,
-          items: prev.items.map((x) =>
-            x.tmdb_id === item.tmdb_id ? { ...x, local_id: localId } : x
-          ),
+          items: prev.items.map((x) => {
+            if (x.tmdb_id !== item.tmdb_id) return x;
+            const aired = x.aired_episodes ?? 0;
+            return {
+              ...x,
+              local_id: localId,
+              watchlist_id: null,
+              watched: true,
+              progress_percent: 100,
+              episodes_watched: aired > 0 ? aired : Math.max(x.episodes_watched ?? 0, 1),
+              watch_status: "completed",
+            };
+          }),
         }));
         setWatchedDiscoverIds((prev) => new Set(prev).add(item.tmdb_id));
-        setNotice(`Marked all aired episodes of "${item.title}" as watched.`);
+        setNotice(
+          isCompleted
+            ? `Logged full rewatch of "${item.title}".`
+            : `Marked all aired episodes of "${item.title}" as watched.`
+        );
         await Promise.all([loadUpNext(), loadShows()]);
       }
       setConfirmTarget(null);
@@ -839,17 +860,41 @@ export default function DashboardPage() {
 
       <ConfirmDialog
         open={confirmTarget !== null}
-        title="Mark all episodes as watched?"
+        title={
+          confirmTarget &&
+          confirmTarget.kind === "discover" &&
+          (watchedDiscoverIds.has(confirmTarget.item.tmdb_id) ||
+            confirmTarget.item.watched ||
+            confirmTarget.item.watch_status === "completed" ||
+            (confirmTarget.item.progress_percent ?? 0) >= 100)
+            ? "Log full show rewatch?"
+            : "Mark all episodes as watched?"
+        }
         description={
           confirmTarget
-            ? `This will log every aired episode of "${
-                confirmTarget.kind === "tracked"
-                  ? confirmTarget.name
-                  : confirmTarget.item.title
-              }" as watched.`
+            ? confirmTarget.kind === "discover" &&
+              (watchedDiscoverIds.has(confirmTarget.item.tmdb_id) ||
+                confirmTarget.item.watched ||
+                confirmTarget.item.watch_status === "completed" ||
+                (confirmTarget.item.progress_percent ?? 0) >= 100)
+              ? `This will log another watch for every aired episode of "${confirmTarget.item.title}".`
+              : `This will log every aired episode of "${
+                  confirmTarget.kind === "tracked"
+                    ? confirmTarget.name
+                    : confirmTarget.item.title
+                }" as watched.`
             : ""
         }
-        confirmLabel="Mark All Watched"
+        confirmLabel={
+          confirmTarget &&
+          confirmTarget.kind === "discover" &&
+          (watchedDiscoverIds.has(confirmTarget.item.tmdb_id) ||
+            confirmTarget.item.watched ||
+            confirmTarget.item.watch_status === "completed" ||
+            (confirmTarget.item.progress_percent ?? 0) >= 100)
+            ? "Log Rewatch"
+            : "Mark All Watched"
+        }
         loading={confirmBusy}
         onConfirm={executeMarkAllConfirmed}
         onCancel={() => setConfirmTarget(null)}

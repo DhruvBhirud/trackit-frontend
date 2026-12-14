@@ -137,6 +137,12 @@ export type Rating = components["schemas"]["RatingOut"];
 export type SearchResult = components["schemas"]["SearchResultItem"] & {
   watchlist_id?: number | null;
   release_date?: string | null;
+  watched?: boolean;
+  plays?: number;
+  episodes_watched?: number;
+  aired_episodes?: number;
+  progress_percent?: number;
+  watch_status?: string | null;
 };
 export interface CatalogGenre {
   id: number;

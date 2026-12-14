@@ -24,6 +24,7 @@ import {
   Monitor,
   Moon,
   Palette,
+  RotateCcw,
   Search,
   Settings,
   Sun,
@@ -325,16 +326,38 @@ export function Navbar() {
     void runInlineSearch(searchQuery);
   }
 
-  function updateLocalId(mediaType: string, tmdbId: number, localId: number) {
+  function updateWatchedResult(mediaType: string, tmdbId: number, localId: number, isShow: boolean) {
     setResults((prev) =>
-      prev.map((x) =>
-        x.media_type === mediaType && x.tmdb_id === tmdbId ? { ...x, local_id: localId } : x
-      )
+      prev.map((x) => {
+        if (x.media_type !== mediaType || x.tmdb_id !== tmdbId) return x;
+        if (isShow) {
+          const aired = x.aired_episodes ?? 0;
+          return {
+            ...x,
+            local_id: localId,
+            watchlist_id: null,
+            watched: true,
+            progress_percent: 100,
+            episodes_watched: aired > 0 ? aired : Math.max(x.episodes_watched ?? 0, 1),
+            watch_status: "completed",
+          };
+        }
+        return {
+          ...x,
+          local_id: localId,
+          watchlist_id: null,
+          watched: true,
+          plays: (x.plays ?? 0) + 1,
+          progress_percent: 100,
+          watch_status: "completed",
+        };
+      })
     );
   }
 
   async function markMovieWatched(item: SearchResult) {
     const key = `${item.media_type}-${item.tmdb_id}`;
+    const alreadyWatched = Boolean(watchedKeys.has(key) || item.watched || (item.plays ?? 0) > 0);
     marking.add(key);
     setSearchError(null);
     setActionNotice(null);
@@ -348,9 +371,13 @@ export function Navbar() {
         localId = imported.id;
       }
       await apiFetch(`/api/proxy/tracking/movies/${localId}/watch`, { method: "POST" });
-      updateLocalId("movie", item.tmdb_id, localId);
+      updateWatchedResult("movie", item.tmdb_id, localId, false);
       setWatchedKeys((prev) => new Set(prev).add(key));
-      setActionNotice(`Marked "${item.title}" as watched.`);
+      setActionNotice(
+        alreadyWatched
+          ? `Logged rewatch for "${item.title}".`
+          : `Marked "${item.title}" as watched.`
+      );
     } catch (err) {
       setSearchError(
         err instanceof ApiError
@@ -368,6 +395,12 @@ export function Navbar() {
     if (!confirmShow) return;
     const item = confirmShow;
     const key = `${item.media_type}-${item.tmdb_id}`;
+    const isCompleted = Boolean(
+      watchedKeys.has(key) ||
+        item.watched ||
+        item.watch_status === "completed" ||
+        (item.progress_percent ?? 0) >= 100
+    );
     setConfirmBusy(true);
     marking.add(key);
     setSearchError(null);
@@ -381,10 +414,17 @@ export function Navbar() {
         );
         localId = imported.id;
       }
-      await apiFetch(`/api/proxy/tracking/shows/${localId}/watch`, { method: "POST" });
-      updateLocalId("tv", item.tmdb_id, localId);
+      await apiFetch(`/api/proxy/tracking/shows/${localId}/watch`, {
+        method: "POST",
+        body: isCompleted ? JSON.stringify({ rewatch: true }) : undefined,
+      });
+      updateWatchedResult("tv", item.tmdb_id, localId, true);
       setWatchedKeys((prev) => new Set(prev).add(key));
-      setActionNotice(`Marked all aired episodes of "${item.title}" as watched.`);
+      setActionNotice(
+        isCompleted
+          ? `Logged full rewatch of "${item.title}".`
+          : `Marked all aired episodes of "${item.title}" as watched.`
+      );
       setConfirmShow(null);
     } catch (err) {
       setSearchError(
@@ -666,9 +706,24 @@ export function Navbar() {
                     results.map((item) => {
                       const key = `${item.media_type}-${item.tmdb_id}`;
                       const poster = tmdbImageUrl(item.poster_path, "w185");
-                      const watched = watchedKeys.has(key);
+                      const isMovie = item.media_type === "movie";
+                      const moviePlays = isMovie
+                        ? Math.max(item.plays ?? 0, watchedKeys.has(key) ? 1 : 0)
+                        : 0;
+                      const showPct = !isMovie
+                        ? Math.max(0, Math.min(100, watchedKeys.has(key) ? 100 : (item.progress_percent ?? 0)))
+                        : 0;
+                      const isCompleted = isMovie
+                        ? Boolean(watchedKeys.has(key) || item.watched || moviePlays > 0)
+                        : Boolean(
+                            watchedKeys.has(key) ||
+                              item.watched ||
+                              item.watch_status === "completed" ||
+                              showPct >= 100
+                          );
+                      const showStarted = !isMovie && (isCompleted || (item.episodes_watched ?? 0) > 0 || showPct > 0);
                       const detailHref = titleDetailHref(
-                        item.media_type === "movie" ? "movie" : "tv",
+                        isMovie ? "movie" : "tv",
                         item.local_id,
                         item.tmdb_id
                       );
@@ -696,7 +751,7 @@ export function Navbar() {
 
                           <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 <span
                                   className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                                     item.media_type === "tv"
@@ -709,6 +764,22 @@ export function Navbar() {
                                 {item.year && (
                                   <span className="text-[11px] text-slate-400">{item.year}</span>
                                 )}
+                                {isMovie && isCompleted && (
+                                  <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                    {moviePlays > 1 ? `Watched · ${moviePlays}x` : "Watched"}
+                                  </span>
+                                )}
+                                {showStarted && (
+                                  <span
+                                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                      isCompleted
+                                        ? "bg-emerald-500/15 text-emerald-300"
+                                        : "bg-indigo-500/15 text-indigo-300"
+                                    }`}
+                                  >
+                                    {Math.round(showPct)}%
+                                  </span>
+                                )}
                               </div>
                               <Link
                                 href={detailHref}
@@ -717,6 +788,23 @@ export function Navbar() {
                               >
                                 {item.title}
                               </Link>
+                              {showStarted && (
+                                <div className="mt-1 flex items-center gap-2">
+                                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-800">
+                                    <div
+                                      className={`h-full rounded-full ${
+                                        isCompleted ? "bg-emerald-500" : "bg-indigo-500"
+                                      }`}
+                                      style={{ width: `${Math.max(5, showPct)}%` }}
+                                    />
+                                  </div>
+                                  {(item.aired_episodes ?? 0) > 0 && (
+                                    <span className="shrink-0 text-[10px] text-slate-400">
+                                      {isCompleted ? item.aired_episodes : (item.episodes_watched ?? 0)}/{item.aired_episodes}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
 
                             <div className="flex shrink-0 items-center gap-1.5">
@@ -760,20 +848,25 @@ export function Navbar() {
                                 }
                                 disabled={marking.has(key)}
                                 className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
-                                  watched
-                                    ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300"
+                                  isCompleted
+                                    ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30"
                                     : "bg-emerald-600 text-white hover:bg-emerald-500"
                                 }`}
                               >
-                                {item.media_type === "movie" ? (
+                                {isCompleted ? (
+                                  <>
+                                    <RotateCcw className="h-3 w-3" />
+                                    {marking.has(key) ? "..." : "Rewatch"}
+                                  </>
+                                ) : item.media_type === "movie" ? (
                                   <>
                                     <Check className="h-3 w-3" />
-                                    {marking.has(key) ? "..." : watched ? "Watched" : "Watch"}
+                                    {marking.has(key) ? "..." : "Watch"}
                                   </>
                                 ) : (
                                   <>
                                     <CheckCheck className="h-3 w-3" />
-                                    {marking.has(key) ? "..." : watched ? "All" : "Mark All"}
+                                    {marking.has(key) ? "..." : "Mark All"}
                                   </>
                                 )}
                               </button>
@@ -1066,13 +1159,34 @@ export function Navbar() {
 
       <ConfirmDialog
         open={confirmShow !== null}
-        title="Mark all episodes as watched?"
+        title={
+          confirmShow &&
+          (watchedKeys.has(`${confirmShow.media_type}-${confirmShow.tmdb_id}`) ||
+            confirmShow.watched ||
+            confirmShow.watch_status === "completed" ||
+            (confirmShow.progress_percent ?? 0) >= 100)
+            ? "Log full show rewatch?"
+            : "Mark all episodes as watched?"
+        }
         description={
           confirmShow
-            ? `This will import "${confirmShow.title}" (if needed) and mark all aired episodes as watched.`
+            ? confirmShow.watched ||
+              confirmShow.watch_status === "completed" ||
+              (confirmShow.progress_percent ?? 0) >= 100 ||
+              watchedKeys.has(`${confirmShow.media_type}-${confirmShow.tmdb_id}`)
+              ? `This will log another watch for every aired episode of "${confirmShow.title}".`
+              : `This will import "${confirmShow.title}" (if needed) and mark all aired episodes as watched.`
             : ""
         }
-        confirmLabel="Mark All Watched"
+        confirmLabel={
+          confirmShow &&
+          (watchedKeys.has(`${confirmShow.media_type}-${confirmShow.tmdb_id}`) ||
+            confirmShow.watched ||
+            confirmShow.watch_status === "completed" ||
+            (confirmShow.progress_percent ?? 0) >= 100)
+            ? "Log Rewatch"
+            : "Mark All Watched"
+        }
         loading={confirmBusy}
         onConfirm={confirmMarkShowWatched}
         onCancel={() => setConfirmShow(null)}

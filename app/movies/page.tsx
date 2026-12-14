@@ -139,6 +139,9 @@ export default function MoviesPage() {
   }
 
   async function markMovieWatchedShortcut(item: SearchResult) {
+    const alreadyWatched = Boolean(
+      watchedDiscoverIds.has(item.tmdb_id) || item.watched || (item.plays ?? 0) > 0
+    );
     marking.add(item.tmdb_id);
     setError(null);
     setNotice(null);
@@ -155,11 +158,25 @@ export default function MoviesPage() {
       setDiscoverData((prev) => ({
         ...prev,
         items: prev.items.map((x) =>
-          x.tmdb_id === item.tmdb_id ? { ...x, local_id: localId } : x
+          x.tmdb_id === item.tmdb_id
+            ? {
+                ...x,
+                local_id: localId,
+                watchlist_id: null,
+                watched: true,
+                plays: (x.plays ?? 0) + 1,
+                progress_percent: 100,
+                watch_status: "completed",
+              }
+            : x
         ),
       }));
       setWatchedDiscoverIds((prev) => new Set(prev).add(item.tmdb_id));
-      setNotice(`Marked "${item.title}" as watched.`);
+      setNotice(
+        alreadyWatched
+          ? `Logged rewatch for "${item.title}".`
+          : `Marked "${item.title}" as watched.`
+      );
       await refreshWatched();
     } catch (err) {
       setError(

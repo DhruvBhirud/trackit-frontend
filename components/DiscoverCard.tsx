@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Calendar, Check, CheckCheck, ExternalLink } from "lucide-react";
+import { Bookmark, Calendar, Check, CheckCheck, ExternalLink, RotateCcw } from "lucide-react";
 import { AddToListButton } from "@/components/AddToListButton";
 import { formatReleaseDate, SearchResult, titleDetailHref, tmdbImageUrl } from "@/lib/api/client";
 
@@ -27,16 +27,35 @@ export function DiscoverCard({
   onMarkShortcut,
   onToggleWatchlist,
 }: DiscoverCardProps) {
+  const isMovie = item.media_type === "movie";
   const inWatchlist = Boolean(item.watchlist_id);
   const poster = tmdbImageUrl(item.poster_path, "w185");
   const todayIso = new Date().toISOString().slice(0, 10);
   const isFutureRelease = Boolean(item.release_date && item.release_date > todayIso);
   const formattedRelease = formatReleaseDate(item.release_date);
   const detailHref = titleDetailHref(
-    item.media_type === "movie" ? "movie" : "tv",
+    isMovie ? "movie" : "tv",
     item.local_id,
     item.tmdb_id
   );
+
+  const moviePlays = isMovie ? Math.max(item.plays ?? 0, watched ? 1 : 0) : 0;
+  const episodesWatched = !isMovie ? (item.episodes_watched ?? 0) : 0;
+  const airedEpisodes = !isMovie ? (item.aired_episodes ?? 0) : 0;
+  const progressPct = isMovie
+    ? (moviePlays > 0 ? 100 : 0)
+    : Math.max(0, Math.min(100, watched ? 100 : (item.progress_percent ?? 0)));
+  const roundedPct = Math.round(progressPct);
+  const isCompleted = isMovie
+    ? Boolean(watched || item.watched || moviePlays > 0)
+    : Boolean(
+        watched ||
+          item.watched ||
+          item.watch_status === "completed" ||
+          progressPct >= 100
+      );
+  const showStarted = !isMovie && Boolean(isCompleted || episodesWatched > 0 || progressPct > 0);
+  const isRewatchState = isMovie ? isCompleted : isCompleted;
 
   return (
     <div className="flex min-w-0 gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-3 sm:gap-4 sm:p-4">
@@ -75,6 +94,22 @@ export function DiscoverCard({
             ) : (
               item.year && <span className="text-xs text-slate-400">{item.year}</span>
             )}
+            {isMovie && isCompleted && (
+              <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                {moviePlays > 1 ? `Watched · ${moviePlays}x` : "Watched"}
+              </span>
+            )}
+            {showStarted && (
+              <span
+                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                  isCompleted
+                    ? "bg-emerald-500/15 text-emerald-300"
+                    : "bg-indigo-500/15 text-indigo-300"
+                }`}
+              >
+                {isCompleted ? "Completed · 100%" : `Watching · ${roundedPct}%`}
+              </span>
+            )}
           </div>
           <Link
             href={detailHref}
@@ -83,6 +118,35 @@ export function DiscoverCard({
             {item.title}
           </Link>
           <p className="mt-1 line-clamp-2 text-xs text-slate-400 sm:line-clamp-3">{item.overview}</p>
+
+          {showStarted && (
+            <div className="mt-2.5 space-y-1">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-medium text-slate-300">
+                  {airedEpisodes > 0
+                    ? `${isCompleted ? airedEpisodes : episodesWatched}/${airedEpisodes} eps`
+                    : isCompleted
+                      ? "All aired watched"
+                      : `${episodesWatched} eps watched`}
+                </span>
+                <span
+                  className={`font-semibold ${
+                    isCompleted ? "text-emerald-300" : "text-indigo-300"
+                  }`}
+                >
+                  {roundedPct}%
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    isCompleted ? "bg-emerald-500" : "bg-indigo-500"
+                  }`}
+                  style={{ width: `${Math.max(4, progressPct)}%` }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -100,25 +164,34 @@ export function DiscoverCard({
               onClick={() => onMarkShortcut(item)}
               disabled={marking}
               title={
-                item.media_type === "movie"
-                  ? "Mark movie as watched"
-                  : "Mark all aired episodes as watched"
+                isMovie
+                  ? isRewatchState
+                    ? "Log movie rewatch"
+                    : "Mark movie as watched"
+                  : isRewatchState
+                    ? "Log full show rewatch"
+                    : "Mark all aired episodes as watched"
               }
               className={`inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-50 sm:flex-initial ${
-                watched
+                isRewatchState
                   ? "border border-emerald-500/40 bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30"
                   : "bg-emerald-600 text-white hover:bg-emerald-500"
               }`}
             >
-              {item.media_type === "movie" ? (
+              {isRewatchState ? (
+                <>
+                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                  {marking ? "Saving..." : "Rewatch"}
+                </>
+              ) : isMovie ? (
                 <>
                   <Check className="h-3.5 w-3.5 shrink-0" />
-                  {marking ? "Saving..." : watched ? "Watched" : "Mark Watched"}
+                  {marking ? "Saving..." : "Mark Watched"}
                 </>
               ) : (
                 <>
                   <CheckCheck className="h-3.5 w-3.5 shrink-0" />
-                  {marking ? "Saving..." : watched ? "All Watched" : "Mark All"}
+                  {marking ? "Saving..." : showStarted ? "Complete All" : "Mark All"}
                 </>
               )}
             </button>
