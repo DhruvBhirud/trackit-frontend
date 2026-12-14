@@ -403,6 +403,26 @@ const _inflightGets = new Map<string, Promise<unknown>>();
 const _responseCache = new Map<string, { expiresAt: number; data: unknown }>();
 const _MAX_CLIENT_CACHE = 200;
 
+const _STATIC_CACHE_PREFIXES = ["/api/proxy/catalog/genres", "/api/proxy/catalog/providers"];
+
+export function invalidateApiCache(prefix?: string): void {
+  if (prefix) {
+    for (const key of Array.from(_responseCache.keys())) {
+      if (key.startsWith(prefix)) _responseCache.delete(key);
+    }
+    return;
+  }
+  for (const key of Array.from(_responseCache.keys())) {
+    if (!_STATIC_CACHE_PREFIXES.some((p) => key.startsWith(p))) {
+      _responseCache.delete(key);
+    }
+  }
+}
+
+function _isRetryableStatus(status: number): boolean {
+  return status === 500 || status === 502 || status === 503 || status === 504;
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const method = (init?.method || "GET").toUpperCase();
   const canDedupe = method === "GET" && !init?.headers && !init?.signal;
@@ -413,14 +433,41 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     }
   }
 
+  const maxAttempts = method === "GET" && !init?.signal ? 2 : 1;
+
   const run = async (): Promise<T> => {
-    const res = await fetch(path, {
-      ...init,
-      headers: {
-        ...(init?.body ? { "Content-Type": "application/json" } : {}),
-        ...(init?.headers || {}),
-      },
-    });
+    let res: Response | null = null;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        res = await fetch(path, {
+          ...init,
+          headers: {
+            ...(init?.body ? { "Content-Type": "application/json" } : {}),
+            ...(init?.headers || {}),
+          },
+        });
+      } catch (err) {
+        if (attempt + 1 < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 350));
+          continue;
+        }
+        throw err;
+      }
+      if (_isRetryableStatus(res.status) && attempt + 1 < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 350));
+        continue;
+      }
+      break;
+    }
+
+    if (!res) {
+      throw new ApiError("Network request failed", 0);
+    }
+
+    if (method !== "GET" && res.ok) {
+      invalidateApiCache();
+    }
+
     if (res.status === 204) {
       return undefined as T;
     }

@@ -166,7 +166,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     const url = activeQuery
       ? `/api/proxy/catalog/search?q=${encodeURIComponent(activeQuery)}&media_type=tv&page=${tvPage}&limit=${SECTION_LIMIT}`
       : buildDiscoverUrl("tv", tvPage);
-    apiFetch<PaginatedResponse<SearchResult>>(url)
+    apiFetchCached<PaginatedResponse<SearchResult>>(url, 60_000)
       .then((data) => {
         if (active) setTvData(data);
       })
@@ -199,7 +199,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     const url = activeQuery
       ? `/api/proxy/catalog/search?q=${encodeURIComponent(activeQuery)}&media_type=movie&page=${moviePage}&limit=${SECTION_LIMIT}`
       : buildDiscoverUrl("movie", moviePage);
-    apiFetch<PaginatedResponse<SearchResult>>(url)
+    apiFetchCached<PaginatedResponse<SearchResult>>(url, 60_000)
       .then((data) => {
         if (active) setMovieData(data);
       })
@@ -244,7 +244,10 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
     if (parentSafeOnly) params.set("parent_safe", "true");
     if (mySubscriptionsOnly) params.set("my_subscriptions", "true");
 
-    apiFetch<PaginatedResponse<SearchResult>>(`/api/proxy/catalog/discover?${params.toString()}`)
+    apiFetchCached<PaginatedResponse<SearchResult>>(
+      `/api/proxy/catalog/discover?${params.toString()}`,
+      60_000
+    )
       .then((data) => {
         if (active) setUpcomingData(data);
       })

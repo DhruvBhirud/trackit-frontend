@@ -12,6 +12,7 @@ import { HorizontalCarousel } from "@/components/HorizontalCarousel";
 import { Pagination } from "@/components/Pagination";
 import {
   apiFetch,
+  apiFetchCached,
   ApiError,
   MyShowItem,
   PaginatedResponse,
@@ -161,8 +162,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
-    apiFetch<PaginatedResponse<SearchResult>>(
-      `/api/proxy/catalog/discover?media_type=tv&category=${category}&page=${discoverPage}&limit=${DISCOVER_LIMIT}`
+    apiFetchCached<PaginatedResponse<SearchResult>>(
+      `/api/proxy/catalog/discover?media_type=tv&category=${category}&page=${discoverPage}&limit=${DISCOVER_LIMIT}`,
+      60_000
     )
       .then((data) => {
         if (active) setDiscoverData(data);
