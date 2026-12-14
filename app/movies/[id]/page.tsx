@@ -170,7 +170,7 @@ export default function MovieDetailPage() {
         <div className="flex flex-1 flex-col justify-between space-y-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold text-white sm:text-3xl">{movie.title}</h1>
+              <h1 className="text-2xl font-bold text-slate-100 sm:text-3xl">{movie.title}</h1>
               {movie.year && (
                 <span className="rounded-lg bg-slate-800 px-2.5 py-0.5 text-sm text-slate-300">
                   {movie.year}
@@ -251,7 +251,7 @@ export default function MovieDetailPage() {
                     required
                     value={backdateValue}
                     onChange={(e) => setBackdateValue(e.target.value)}
-                    className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white outline-none focus:border-indigo-500"
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-indigo-500"
                   />
                   <button
                     type="submit"

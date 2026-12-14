@@ -381,7 +381,7 @@ export default function ShowDetailPage() {
         <div className="flex flex-1 flex-col justify-between space-y-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold text-white sm:text-3xl">{show.name}</h1>
+              <h1 className="text-2xl font-bold text-slate-100 sm:text-3xl">{show.name}</h1>
               {show.year && (
                 <span className="rounded-lg bg-slate-800 px-2.5 py-0.5 text-sm text-slate-300">
                   {show.year}
@@ -599,7 +599,7 @@ export default function ShowDetailPage() {
                     <div className="min-w-0 flex-1 space-y-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-semibold text-white">
+                          <p className="text-sm font-semibold text-slate-100">
                             <span className="mr-2 font-mono text-indigo-400">
                               E{String(ep.episode_number).padStart(2, "0")}
                             </span>
@@ -664,7 +664,7 @@ export default function ShowDetailPage() {
                           onClick={() => openEpisodeBackdate(ep)}
                           disabled={epBusy}
                           title="Log play with custom date"
-                          className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-white disabled:opacity-50"
+                          className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-indigo-500/50 hover:text-slate-100 disabled:opacity-50"
                         >
                           <CalendarClock className="h-3.5 w-3.5" />
                         </button>
@@ -698,7 +698,7 @@ export default function ShowDetailPage() {
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
           >
-            <h3 className="text-base font-semibold text-white">
+            <h3 className="text-base font-semibold text-slate-100">
               Log S{backdateEp.season_number}E{backdateEp.episode_number} with Custom Date
             </h3>
             <p className="mt-1 text-xs text-slate-400">{backdateEp.name}</p>
@@ -708,7 +708,7 @@ export default function ShowDetailPage() {
                 required
                 value={backdateValue}
                 onChange={(e) => setBackdateValue(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
               />
               {backdateEp.air_date && (
                 <button
@@ -753,7 +753,7 @@ export default function ShowDetailPage() {
             className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-semibold text-white">
+            <h3 className="text-base font-semibold text-slate-100">
               Mark S{catchUpTarget.ep.season_number}E{catchUpTarget.ep.episode_number} as watched
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-300">

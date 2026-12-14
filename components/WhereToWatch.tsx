@@ -158,7 +158,7 @@ export function WhereToWatch({ mediaType, localId, title }: WhereToWatchProps) {
         <div className="flex items-center gap-2">
           <PlayCircle className="h-5 w-5 shrink-0 text-indigo-400" />
           <div>
-            <h2 className="text-base font-semibold text-white">Where to Watch</h2>
+            <h2 className="text-base font-semibold text-slate-100">Where to Watch</h2>
             <p className="text-xs text-slate-400">
               Streaming, rent, and purchase availability via TMDB &amp; JustWatch
             </p>
@@ -172,7 +172,7 @@ export function WhereToWatch({ mediaType, localId, title }: WhereToWatchProps) {
             value={region}
             onChange={(e) => handleRegionChange(e.target.value)}
             aria-label="Streaming region"
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-base text-white outline-none focus:border-indigo-500 sm:w-52 sm:text-xs"
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-base text-slate-100 outline-none focus:border-indigo-500 sm:w-52 sm:text-xs"
           >
             {regionOptions.map((code) => (
               <option key={code} value={code}>

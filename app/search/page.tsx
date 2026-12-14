@@ -492,7 +492,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-white">Discover Movies &amp; Shows</h1>
+        <h1 className="text-2xl font-bold text-slate-100">Discover Movies &amp; Shows</h1>
         <p className="text-sm text-slate-400">
           Search by title or category (like holiday movies, horror, or Indian cinema), or filter TMDB below.
         </p>
@@ -507,13 +507,13 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
               value={queryInput}
               onChange={(e) => setQueryInput(e.target.value)}
               placeholder="Search Breaking Bad, horror movies, holiday, independence day movies india..."
-              className="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-10 pr-9 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+              className="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-10 pr-9 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-sm"
             />
             {queryInput && (
               <button
                 type="button"
                 onClick={clearSearch}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"
                 title="Clear search"
               >
                 <X className="h-4 w-4" />
@@ -530,7 +530,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
               if (nextType !== "tv") setLoadingMovie(true);
               setMediaType(nextType);
             }}
-            className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+            className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-sm"
           >
             <option value="multi">All (Movies &amp; Shows)</option>
             <option value="tv">TV Shows</option>
@@ -557,7 +557,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
               className={`rounded-full border px-2.5 py-1 text-xs transition ${
                 activeQuery?.toLowerCase() === chip.toLowerCase()
                   ? "border-indigo-500 bg-indigo-600/20 text-indigo-200"
-                  : "border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-700 hover:text-white"
+                  : "border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-700 hover:text-slate-100"
               }`}
             >
               {chip}
@@ -749,7 +749,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
               <button
                 type="button"
                 onClick={clearBrowseFilters}
-                className="ml-auto inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700 hover:text-white"
+                className="ml-auto inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700 hover:text-slate-100"
               >
                 <X className="h-3 w-3" />
                 Reset filters
@@ -765,7 +765,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
               <div className="flex items-center gap-2">
                 <Calendar className="h-5 w-5 text-amber-400" />
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-semibold text-slate-100">
                   Upcoming Movies &amp; Shows
                 </h2>
               </div>
@@ -818,7 +818,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
               <div className="flex items-center gap-2">
                 <Tv className="h-5 w-5 text-indigo-400" />
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-semibold text-slate-100">
                   {isSearchMode ? "TV Shows" : `${categoryLabel} TV Shows`}
                 </h2>
               </div>
@@ -870,7 +870,7 @@ function SearchContent({ urlQuery }: { urlQuery: string }) {
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
               <div className="flex items-center gap-2">
                 <Film className="h-5 w-5 text-cyan-400" />
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-semibold text-slate-100">
                   {isSearchMode ? "Movies" : `${categoryLabel} Movies`}
                 </h2>
               </div>

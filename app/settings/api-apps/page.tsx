@@ -98,7 +98,7 @@ export default function ApiAppsPage() {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center">
         <KeyRound className="mx-auto mb-3 h-8 w-8 text-amber-400" />
-        <h1 className="text-lg font-semibold text-white">Sign in to manage API Apps</h1>
+        <h1 className="text-lg font-semibold text-slate-100">Sign in to manage API Apps</h1>
         <Link
           href="/login?next=/settings/api-apps"
           className="mt-4 inline-block rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white"
@@ -117,7 +117,7 @@ export default function ApiAppsPage() {
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-white">Your API Apps</h1>
+          <h1 className="text-2xl font-bold text-slate-100">Your API Apps</h1>
           <p className="text-sm text-slate-400">
             Create OAuth 2.0 client credentials for media-center plugins, scrobblers, and importers.
           </p>
@@ -131,7 +131,7 @@ export default function ApiAppsPage() {
       </div>
 
       <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4 text-xs text-slate-300 sm:p-5">
-        <p className="font-semibold text-white">API Connection Info</p>
+        <p className="font-semibold text-slate-100">API Connection Info</p>
         <p className="mt-1 break-words leading-relaxed text-slate-400">
           Base URL: <code className="break-all text-indigo-300">{apiBase}</code> &middot; Required header:{" "}
           <code className="text-indigo-300">trakt-api-version: 2</code> &amp;{" "}
@@ -147,7 +147,7 @@ export default function ApiAppsPage() {
           <p className="mt-1 text-xs text-emerald-200/80">
             For security, the secret is only shown once.
           </p>
-          <div className="mt-3 space-y-1 font-mono text-xs text-white">
+          <div className="mt-3 space-y-1 font-mono text-xs text-slate-100">
             <p className="break-all">Client ID: {createdSecret.client_id}</p>
             <p className="break-all">Client Secret: {createdSecret.client_secret}</p>
           </div>
@@ -165,7 +165,7 @@ export default function ApiAppsPage() {
           onSubmit={onCreate}
           className="min-w-0 space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6"
         >
-          <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-100">
             <Plus className="h-4 w-4 text-indigo-400" />
             New Application
           </h2>
@@ -177,7 +177,7 @@ export default function ApiAppsPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Plex Scrobbler"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-sm"
             />
           </div>
           <div>
@@ -187,7 +187,7 @@ export default function ApiAppsPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Optional description"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-sm"
             />
           </div>
           <div>
@@ -199,7 +199,7 @@ export default function ApiAppsPage() {
               required
               value={redirectUri}
               onChange={(e) => setRedirectUri(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-base text-white outline-none focus:border-indigo-500 sm:text-xs"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 font-mono text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-xs"
             />
           </div>
           <button
@@ -211,7 +211,7 @@ export default function ApiAppsPage() {
         </form>
 
         <div className="min-w-0 space-y-3">
-          <h2 className="text-base font-semibold text-white">
+          <h2 className="text-base font-semibold text-slate-100">
             Registered Apps ({appsData.total})
           </h2>
           {appsData.items.length === 0 ? (
@@ -226,7 +226,7 @@ export default function ApiAppsPage() {
                   className="flex min-w-0 items-start justify-between gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:gap-4"
                 >
                   <div className="min-w-0 space-y-1">
-                    <p className="font-semibold text-white">{app.name}</p>
+                    <p className="font-semibold text-slate-100">{app.name}</p>
                     {app.description && (
                       <p className="text-xs text-slate-400">{app.description}</p>
                     )}

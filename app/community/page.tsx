@@ -372,7 +372,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-white">Community</h1>
+          <h1 className="text-2xl font-bold text-slate-100">Community</h1>
           <p className="text-sm text-slate-400">
             Follow friends, approve requests, and see their watched movies, shows, and watchlists.
           </p>
@@ -452,7 +452,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
         ) : feedData.items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center">
             <Users className="mx-auto mb-3 h-8 w-8 text-indigo-400" />
-            <p className="text-sm font-medium text-white">Your following feed is quiet</p>
+            <p className="text-sm font-medium text-slate-100">Your following feed is quiet</p>
             <p className="mt-1 text-xs text-slate-400">
               Follow members to see the movies, episodes, and watchlist titles they add.
             </p>
@@ -508,7 +508,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
                         <Link
                           href={`/u/${ev.user.username}`}
-                          className="font-semibold text-white hover:text-indigo-300"
+                          className="font-semibold text-slate-100 hover:text-indigo-300"
                         >
                           {actorName}
                         </Link>
@@ -530,7 +530,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={targetHref}
-                          className="truncate text-sm font-semibold text-white hover:text-indigo-300"
+                          className="truncate text-sm font-semibold text-slate-100 hover:text-indigo-300"
                         >
                           {titleText}
                         </Link>
@@ -578,7 +578,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
           <div className="space-y-8">
             {requestsData.items.length > 0 && (
               <section className="space-y-3">
-                <h2 className="text-base font-semibold text-white">
+                <h2 className="text-base font-semibold text-slate-100">
                   Pending Follow Requests ({requestsData.total})
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -600,7 +600,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
 
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-white">Notifications</h2>
+                <h2 className="text-base font-semibold text-slate-100">Notifications</h2>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -701,7 +701,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                                 <p className="text-sm text-slate-200">
                                   <Link
                                     href={href}
-                                    className="font-semibold text-white hover:text-indigo-300"
+                                    className="font-semibold text-slate-100 hover:text-indigo-300"
                                   >
                                     {isEpisode
                                       ? `${n.show?.name ?? "Show"} ${epCode}`
@@ -744,7 +744,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                               {actor ? (
                                 <Link
                                   href={`/u/${actor.username}`}
-                                  className="font-semibold text-white hover:text-indigo-300"
+                                  className="font-semibold text-slate-100 hover:text-indigo-300"
                                 >
                                   {actorName}{" "}
                                   <span className="font-normal text-slate-400">
@@ -752,7 +752,7 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                                   </span>
                                 </Link>
                               ) : (
-                                <span className="font-semibold text-white">Member</span>
+                                <span className="font-semibold text-slate-100">Member</span>
                               )}{" "}
                               {n.type === "follow_request"
                                 ? "requested to follow your private profile."
@@ -827,13 +827,13 @@ function CommunityContent({ initialTab }: { initialTab: string | null }) {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search by @username or name..."
-                className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2 pl-9 pr-8 text-base text-white outline-none focus:border-indigo-500 sm:text-xs"
+                className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2 pl-9 pr-8 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-xs"
               />
               {(searchInput || activeSearch) && (
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

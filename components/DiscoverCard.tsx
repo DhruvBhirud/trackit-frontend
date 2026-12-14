@@ -78,7 +78,7 @@ export function DiscoverCard({
           </div>
           <Link
             href={detailHref}
-            className="mt-1 block truncate text-sm font-semibold text-white hover:text-indigo-300"
+            className="mt-1 block truncate text-sm font-semibold text-slate-100 hover:text-indigo-300"
           >
             {item.title}
           </Link>

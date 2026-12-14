@@ -175,13 +175,13 @@ export function AddToListButton({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-base font-semibold text-white">Add to Custom List</h3>
+                <h3 className="text-base font-semibold text-slate-100">Add to Custom List</h3>
                 <p className="truncate text-xs text-slate-400">{title}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" />
@@ -218,7 +218,7 @@ export function AddToListButton({
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="truncate text-sm font-medium text-white">
+                          <span className="truncate text-sm font-medium text-slate-100">
                             {list.name}
                           </span>
                           {list.is_public ? (
@@ -260,7 +260,7 @@ export function AddToListButton({
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. Weekend Watchlist"
                   maxLength={150}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white outline-none focus:border-indigo-500 sm:text-xs"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 outline-none focus:border-indigo-500 sm:text-xs"
                 />
                 <button
                   type="submit"

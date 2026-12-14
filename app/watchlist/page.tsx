@@ -100,7 +100,7 @@ export default function WatchlistPage() {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center">
         <Bookmark className="mx-auto mb-3 h-8 w-8 text-cyan-400" />
-        <h1 className="text-lg font-semibold text-white">Sign in to see your Watchlist</h1>
+        <h1 className="text-lg font-semibold text-slate-100">Sign in to see your Watchlist</h1>
         <Link
           href="/login"
           className="mt-4 inline-block rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white"
@@ -115,7 +115,7 @@ export default function WatchlistPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-bold text-slate-100">
             Watchlist ({data.total.toLocaleString()})
           </h1>
           <p className="text-sm text-slate-400">
@@ -196,7 +196,7 @@ export default function WatchlistPage() {
                     </div>
                     <Link
                       href={href}
-                      className="block truncate text-sm font-semibold text-white hover:text-indigo-300"
+                      className="block truncate text-sm font-semibold text-slate-100 hover:text-indigo-300"
                     >
                       {title}
                     </Link>

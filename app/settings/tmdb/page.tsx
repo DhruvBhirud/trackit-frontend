@@ -94,7 +94,7 @@ export default function TmdbSettingsPage() {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center">
         <KeyRound className="mx-auto mb-3 h-8 w-8 text-indigo-400" />
-        <h1 className="text-lg font-semibold text-white">Sign in to manage TMDB API settings</h1>
+        <h1 className="text-lg font-semibold text-slate-100">Sign in to manage TMDB API settings</h1>
         <Link
           href="/login?next=/settings/tmdb"
           className="mt-4 inline-block rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white"
@@ -110,7 +110,7 @@ export default function TmdbSettingsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">TMDB API Key</h1>
+        <h1 className="text-2xl font-bold text-slate-100">TMDB API Key</h1>
         <p className="mt-1 text-sm text-slate-400">
           Use your own TMDB API Key or Read Access Token to offload requests from the shared server key.
         </p>
@@ -132,7 +132,7 @@ export default function TmdbSettingsPage() {
               }`}
             />
             <div>
-              <p className="text-sm font-semibold text-white">
+              <p className="text-sm font-semibold text-slate-100">
                 {hasCustom
                   ? "Active: Your Custom TMDB API Key"
                   : "Active: Server Default TMDB Key"}
@@ -206,12 +206,12 @@ export default function TmdbSettingsPage() {
                   : "Paste TMDB v3 API key or v4 Bearer token..."
               }
               autoComplete="off"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pl-3.5 pr-10 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pl-3.5 pr-10 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-sm"
             />
             <button
               type="button"
               onClick={() => setShowKey((prev) => !prev)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"
               title={showKey ? "Hide key" : "Show key"}
             >
               {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

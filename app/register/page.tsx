@@ -76,7 +76,7 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-7">
-      <h1 className="text-2xl font-bold text-white">Create your TrackIT account</h1>
+      <h1 className="text-2xl font-bold text-slate-100">Create your TrackIT account</h1>
       <p className="mt-1 text-sm text-slate-400">
         Start tracking episodes, movies, and ratings.
       </p>
@@ -97,7 +97,7 @@ export default function RegisterPage() {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="username"
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-sm"
           />
         </div>
         <div>
@@ -108,7 +108,7 @@ export default function RegisterPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-sm"
           />
         </div>
         <div>
@@ -120,7 +120,7 @@ export default function RegisterPage() {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Optional"
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-sm"
           />
         </div>
         <div>
@@ -133,7 +133,7 @@ export default function RegisterPage() {
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-white outline-none focus:border-indigo-500 sm:text-sm"
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-sm"
           />
         </div>
         <button

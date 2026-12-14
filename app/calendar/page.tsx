@@ -158,7 +158,7 @@ export default function CalendarPage() {
         <div>
           <div className="flex items-center gap-2">
             <CalendarDays className="h-6 w-6 text-indigo-400" />
-            <h1 className="text-2xl font-bold text-white">Personal Airing Calendar</h1>
+            <h1 className="text-2xl font-bold text-slate-100">Personal Airing Calendar</h1>
           </div>
           <p className="mt-1 text-sm text-slate-400">
             Upcoming &amp; recent episodes from your tracked and watchlisted shows, plus watchlisted movie releases.
@@ -336,7 +336,7 @@ export default function CalendarPage() {
                       <div className="flex items-center gap-2">
                         <span
                           className={`text-base font-bold ${
-                            isToday ? "text-emerald-400" : "text-white"
+                            isToday ? "text-emerald-400" : "text-slate-100"
                           }`}
                         >
                           {heading}
@@ -392,7 +392,7 @@ export default function CalendarPage() {
                               </div>
                               <Link
                                 href={`/shows/${show.id}`}
-                                className="mt-0.5 block truncate text-sm font-semibold text-white hover:text-indigo-300"
+                                className="mt-0.5 block truncate text-sm font-semibold text-slate-100 hover:text-indigo-300"
                               >
                                 {show.name}
                               </Link>
@@ -453,7 +453,7 @@ export default function CalendarPage() {
                               </div>
                               <Link
                                 href={`/movies/${movie.id}`}
-                                className="mt-0.5 block truncate text-sm font-semibold text-white hover:text-cyan-300"
+                                className="mt-0.5 block truncate text-sm font-semibold text-slate-100 hover:text-cyan-300"
                               >
                                 {movie.title}
                               </Link>

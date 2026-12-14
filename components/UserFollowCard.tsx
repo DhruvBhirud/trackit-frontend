@@ -38,7 +38,7 @@ export function UserFollowCard({
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <p className="truncate text-sm font-semibold text-white hover:text-indigo-300">
+              <p className="truncate text-sm font-semibold text-slate-100 hover:text-indigo-300">
                 {label}
               </p>
               {profile.is_private && (
@@ -119,17 +119,17 @@ export function UserFollowCard({
       {profile.can_view_library ? (
         <div className="grid grid-cols-3 gap-2 border-t border-slate-800/80 pt-2.5 text-center text-[11px]">
           <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-            <p className="font-semibold text-white">
+            <p className="font-semibold text-slate-100">
               {profile.shows_watching + profile.shows_completed}
             </p>
             <p className="text-slate-400">Shows</p>
           </div>
           <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-            <p className="font-semibold text-white">{profile.movies_watched}</p>
+            <p className="font-semibold text-slate-100">{profile.movies_watched}</p>
             <p className="text-slate-400">Movies</p>
           </div>
           <div className="rounded-lg bg-slate-950/60 px-2 py-1.5">
-            <p className="font-semibold text-white">{profile.watchlist_count}</p>
+            <p className="font-semibold text-slate-100">{profile.watchlist_count}</p>
             <p className="text-slate-400">Want</p>
           </div>
         </div>

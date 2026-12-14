@@ -4,13 +4,13 @@ import { ArrowRight, BarChart3, Bookmark, CheckCircle2, Film, KeyRound, Search, 
 export default function HomePage() {
   return (
     <div className="space-y-12 py-4">
-      <section className="relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950/40 p-5 sm:p-12">
+      <section className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-12">
         <div className="max-w-2xl space-y-5">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300">
             <Tv className="h-3.5 w-3.5" />
             Episode-level tracking &amp; OAuth2 sync API
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-100 sm:text-5xl">
             Every episode, movie, and rewatch in one place.
           </h1>
           <p className="text-base leading-relaxed text-slate-300 sm:text-lg">
@@ -46,28 +46,28 @@ export default function HomePage() {
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
           <CheckCircle2 className="mb-3 h-6 w-6 text-emerald-400" />
-          <h2 className="font-semibold text-white">Up Next &amp; Progress</h2>
+          <h2 className="font-semibold text-slate-100">Up Next &amp; Progress</h2>
           <p className="mt-1 text-sm text-slate-400">
             Automatically calculates aired episode progress and surfaces your next unwatched episode.
           </p>
         </div>
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
           <Bookmark className="mb-3 h-6 w-6 text-cyan-400" />
-          <h2 className="font-semibold text-white">Watchlist &amp; Ratings</h2>
+          <h2 className="font-semibold text-slate-100">Watchlist &amp; Ratings</h2>
           <p className="mt-1 text-sm text-slate-400">
             Queue titles to watch later and rate shows, seasons, episodes, or movies from 1 to 10.
           </p>
         </div>
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
           <BarChart3 className="mb-3 h-6 w-6 text-indigo-400" />
-          <h2 className="font-semibold text-white">Watch Stats</h2>
+          <h2 className="font-semibold text-slate-100">Watch Stats</h2>
           <p className="mt-1 text-sm text-slate-400">
             Review total watch time, completed series, episode counts, and rewatch history.
           </p>
         </div>
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
           <KeyRound className="mb-3 h-6 w-6 text-amber-400" />
-          <h2 className="font-semibold text-white">OAuth2 API Apps</h2>
+          <h2 className="font-semibold text-slate-100">OAuth2 API Apps</h2>
           <p className="mt-1 text-sm text-slate-400">
             Register client apps and connect media players via standard authorization or device code flow.
           </p>

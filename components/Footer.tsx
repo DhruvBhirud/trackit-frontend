@@ -9,6 +9,9 @@ export function Footer() {
           but is not endorsed or certified by TMDB.
         </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link href="/settings/appearance" className="hover:text-slate-200">
+            Appearance
+          </Link>
           <Link href="/settings/backup" className="hover:text-slate-200">
             Backup &amp; Restore
           </Link>

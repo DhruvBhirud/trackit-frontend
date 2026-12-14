@@ -95,7 +95,7 @@ export default function StatsPage() {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center">
         <BarChart3 className="mx-auto mb-3 h-8 w-8 text-indigo-400" />
-        <h1 className="text-lg font-semibold text-white">Sign in to view your Stats</h1>
+        <h1 className="text-lg font-semibold text-slate-100">Sign in to view your Stats</h1>
         <Link
           href="/login"
           className="mt-4 inline-block rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white"
@@ -168,7 +168,7 @@ export default function StatsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-white">Your Watch Stats</h1>
+        <h1 className="text-2xl font-bold text-slate-100">Your Watch Stats</h1>
         <p className="text-sm text-slate-400">
           Lifetime totals, monthly watch activity, favorite genres, decades, and Year-in-Review.
         </p>
@@ -187,19 +187,19 @@ export default function StatsPage() {
               <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
                 {card.label}
               </p>
-              <p className="mt-1 text-2xl font-bold text-white">{card.value}</p>
+              <p className="mt-1 text-2xl font-bold text-slate-100">{card.value}</p>
             </div>
           );
         })}
       </div>
 
       {/* Year-in-Review Spotlight */}
-      <section className="space-y-4 rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-slate-900/80 to-slate-900/70 p-5 sm:p-6">
+      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-amber-400" />
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-slate-100">
                 {selectedYear} Year in Review
               </h2>
             </div>
@@ -241,7 +241,7 @@ export default function StatsPage() {
                 <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
                   {yearly.year} Watch Time
                 </p>
-                <p className="mt-1 text-xl font-bold text-white">
+                <p className="mt-1 text-xl font-bold text-slate-100">
                   {formatDurationLong(yearly.total_watch_minutes)}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-400">
@@ -254,7 +254,7 @@ export default function StatsPage() {
                   <Calendar className="h-3.5 w-3.5 text-cyan-400" />
                   Active Days
                 </p>
-                <p className="mt-1 text-xl font-bold text-white">{yearly.active_days} days</p>
+                <p className="mt-1 text-xl font-bold text-slate-100">{yearly.active_days} days</p>
                 <p className="mt-0.5 text-xs text-slate-400">
                   {yearly.unique_shows_watched} distinct shows tracked
                 </p>
@@ -265,7 +265,7 @@ export default function StatsPage() {
                   <Flame className="h-3.5 w-3.5 text-amber-400" />
                   Longest Streak
                 </p>
-                <p className="mt-1 text-xl font-bold text-white">
+                <p className="mt-1 text-xl font-bold text-slate-100">
                   {yearly.longest_streak_days}{" "}
                   {yearly.longest_streak_days === 1 ? "day" : "days"}
                 </p>
@@ -277,7 +277,7 @@ export default function StatsPage() {
                   <Award className="h-3.5 w-3.5 text-emerald-400" />
                   Peak Month
                 </p>
-                <p className="mt-1 text-xl font-bold text-white">
+                <p className="mt-1 text-xl font-bold text-slate-100">
                   {yearly.top_month ? yearly.top_month.label : "—"}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-400">
@@ -319,7 +319,7 @@ export default function StatsPage() {
                               ) : null}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-medium text-white">
+                              <p className="truncate text-sm font-medium text-slate-100">
                                 {item.title}
                               </p>
                               <p className="text-[11px] text-slate-400">
@@ -362,7 +362,7 @@ export default function StatsPage() {
                               ) : null}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-medium text-white">
+                              <p className="truncate text-sm font-medium text-slate-100">
                                 {item.title}
                               </p>
                               <p className="text-[11px] text-slate-400">
@@ -384,7 +384,7 @@ export default function StatsPage() {
 
       {/* Breakdown Scope Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-white">Visual Breakdown</h2>
+        <h2 className="text-lg font-semibold text-slate-100">Visual Breakdown</h2>
         <div className="flex gap-1.5">
           <button
             type="button"
@@ -415,7 +415,7 @@ export default function StatsPage() {
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-white">Monthly Watch Time</h3>
+            <h3 className="text-sm font-semibold text-slate-100">Monthly Watch Time</h3>
             <p className="text-xs text-slate-400">
               Hours watched per month (
               {chartScope === "year" ? `${selectedYear}` : "rolling 12 months"})
@@ -464,7 +464,7 @@ export default function StatsPage() {
       {/* Top Genres & Release Decades */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-          <h3 className="text-sm font-semibold text-white">Top Genres</h3>
+          <h3 className="text-sm font-semibold text-slate-100">Top Genres</h3>
           <p className="mb-4 text-xs text-slate-400">
             Most-watched genres by plays &amp; hours
           </p>
@@ -498,7 +498,7 @@ export default function StatsPage() {
         </section>
 
         <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-          <h3 className="text-sm font-semibold text-white">Release Decades</h3>
+          <h3 className="text-sm font-semibold text-slate-100">Release Decades</h3>
           <p className="mb-4 text-xs text-slate-400">
             Distribution by original release decade
           </p>

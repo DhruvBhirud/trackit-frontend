@@ -6,6 +6,7 @@ import { Footer } from "@/components/Footer";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { Navbar } from "@/components/Navbar";
 import { PwaProvider } from "@/components/PwaProvider";
+import { THEME_STORAGE_KEY, ThemeProvider } from "@/components/ThemeProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,28 +38,53 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#090b10",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f4f6" },
+  ],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
 
+const themeInitScript = `
+(function () {
+  try {
+    var mode = localStorage.getItem('${THEME_STORAGE_KEY}');
+    if (mode !== 'dark' && mode !== 'light' && mode !== 'system') mode = 'dark';
+    var resolved = mode === 'system'
+      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : mode;
+    var root = document.documentElement;
+    root.classList.remove('dark', 'light');
+    root.classList.add(resolved);
+    root.style.colorScheme = resolved;
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col bg-[#090b10] text-slate-100">
-        <AuthProvider>
-          <Navbar />
-          <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3.5 py-5 sm:px-6 lg:py-8">
-            {children}
-          </main>
-          <Footer />
-          <MobileTabBar />
-          <PwaProvider />
-        </AuthProvider>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)] transition-colors duration-150">
+        <ThemeProvider>
+          <AuthProvider>
+            <Navbar />
+            <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-3.5 py-5 sm:px-6 lg:py-8">
+              {children}
+            </main>
+            <Footer />
+            <MobileTabBar />
+            <PwaProvider />
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

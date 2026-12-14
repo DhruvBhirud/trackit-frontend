@@ -68,7 +68,7 @@ export function PwaProvider() {
   return (
     <div className="fixed bottom-20 right-4 z-40 flex items-center gap-3 rounded-2xl border border-indigo-500/40 bg-slate-900/95 px-4 py-3 shadow-2xl backdrop-blur-md lg:bottom-5">
       <div className="text-xs">
-        <p className="font-semibold text-white">Install TrackIT</p>
+        <p className="font-semibold text-slate-100">Install TrackIT</p>
         <p className="text-slate-400">Add to home screen for app mode</p>
       </div>
       <button
@@ -83,7 +83,7 @@ export function PwaProvider() {
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss install prompt"
-        className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+        className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
       >
         <X className="h-4 w-4" />
       </button>

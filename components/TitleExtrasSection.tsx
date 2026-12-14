@@ -47,7 +47,7 @@ export function TitleExtrasSection({
         <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
           <div className="flex items-center gap-2">
             <Clapperboard className="h-4 w-4 text-indigo-400" />
-            <h2 className="text-base font-semibold text-white">Trailers &amp; Videos</h2>
+            <h2 className="text-base font-semibold text-slate-100">Trailers &amp; Videos</h2>
           </div>
 
           <HorizontalCarousel className="gap-3 pb-1">
@@ -107,7 +107,7 @@ export function TitleExtrasSection({
                       target="_blank"
                       rel="noreferrer"
                       title="Open externally"
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                      className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
@@ -124,7 +124,7 @@ export function TitleExtrasSection({
         <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-cyan-400" />
-            <h2 className="text-base font-semibold text-white">Cast &amp; Crew</h2>
+            <h2 className="text-base font-semibold text-slate-100">Cast &amp; Crew</h2>
           </div>
 
           {crew.length > 0 && (
@@ -166,7 +166,7 @@ export function TitleExtrasSection({
                       )}
                     </div>
                     <div className="p-2">
-                      <p className="truncate text-xs font-semibold text-white">{person.name}</p>
+                      <p className="truncate text-xs font-semibold text-slate-100">{person.name}</p>
                       {person.character && (
                         <p className="mt-0.5 truncate text-[11px] text-slate-400">
                           {person.character}
@@ -186,7 +186,7 @@ export function TitleExtrasSection({
         <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-amber-400" />
-            <h2 className="text-base font-semibold text-white">More Like This</h2>
+            <h2 className="text-base font-semibold text-slate-100">More Like This</h2>
           </div>
 
           <HorizontalCarousel className="gap-3 pb-1">
@@ -219,7 +219,7 @@ export function TitleExtrasSection({
                     )}
                   </div>
                   <div className="p-2">
-                    <p className="truncate text-xs font-semibold text-white group-hover:text-indigo-300">
+                    <p className="truncate text-xs font-semibold text-slate-100 group-hover:text-indigo-300">
                       {item.title}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-400">
@@ -247,12 +247,12 @@ export function TitleExtrasSection({
           >
             <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-white">{activeTrailer.name}</p>
+                <p className="truncate text-sm font-semibold text-slate-100">{activeTrailer.name}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveTrailer(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>

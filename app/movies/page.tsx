@@ -248,7 +248,7 @@ export default function MoviesPage() {
     <div className="space-y-10">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-white">Movies</h1>
+          <h1 className="text-2xl font-bold text-slate-100">Movies</h1>
           <p className="text-sm text-slate-400">
             Your watched movies, rewatches, ratings, and trending films on TMDB.
           </p>
@@ -278,7 +278,7 @@ export default function MoviesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Film className="h-5 w-5 text-cyan-400" />
-            <h2 className="text-lg font-semibold text-white">
+            <h2 className="text-lg font-semibold text-slate-100">
               Watched Movies{user ? ` (${myMoviesData.total.toLocaleString()})` : ""}
             </h2>
           </div>
@@ -291,13 +291,13 @@ export default function MoviesPage() {
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Filter watched movies..."
-                className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white outline-none focus:border-indigo-500 sm:w-52 sm:text-xs"
+                className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-slate-100 outline-none focus:border-indigo-500 sm:w-52 sm:text-xs"
               />
               {(searchInput || activeSearch) && (
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -354,7 +354,7 @@ export default function MoviesPage() {
                       <div>
                         <Link
                           href={`/movies/${movie.id}`}
-                          className="block truncate text-sm font-semibold text-white hover:text-indigo-300"
+                          className="block truncate text-sm font-semibold text-slate-100 hover:text-indigo-300"
                         >
                           {movie.title}
                         </Link>
@@ -436,7 +436,7 @@ export default function MoviesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Flame className="h-5 w-5 text-amber-400" />
-            <h2 className="text-lg font-semibold text-white">Browse Movies</h2>
+            <h2 className="text-lg font-semibold text-slate-100">Browse Movies</h2>
           </div>
 
           <div className="flex gap-2">

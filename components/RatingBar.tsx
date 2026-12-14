@@ -88,7 +88,7 @@ export function RatingBar({
                 title={active ? `Clear rating (${num}/10)` : `Rate ${num}/10`}
                 className={`min-w-[26px] rounded-md px-1.5 py-1 text-center text-xs font-semibold transition disabled:opacity-50 sm:min-w-[24px] sm:py-0.5 ${
                   active
-                    ? "bg-amber-500 text-slate-950 shadow-sm"
+                    ? "bg-amber-500 text-zinc-950 shadow-sm"
                     : "text-slate-300 hover:bg-amber-500/20 hover:text-amber-300"
                 }`}
               >

@@ -163,7 +163,7 @@ export function ContentSuitabilityPanel({
     <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-100">
             <ShieldCheck className="h-4 w-4 text-amber-400" />
             Parent-Safe &amp; Content Warnings
           </h2>
@@ -177,7 +177,7 @@ export function ContentSuitabilityPanel({
           type="button"
           onClick={revealOrToggle}
           disabled={loading}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-500/50 hover:text-white disabled:opacity-50"
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-500/50 hover:text-slate-100 disabled:opacity-50"
         >
           {revealed ? (
             <>

@@ -172,7 +172,7 @@ export default function ListsPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <ListOrdered className="h-6 w-6 text-indigo-400" />
-            <h1 className="text-2xl font-bold text-white">Custom Lists</h1>
+            <h1 className="text-2xl font-bold text-slate-100">Custom Lists</h1>
           </div>
           <p className="mt-1 text-sm text-slate-400">
             Organize themed collections like watch orders, weekend picks, or all-time favorites.
@@ -207,7 +207,7 @@ export default function ListsPage() {
           onSubmit={handleCreate}
           className="space-y-4 rounded-2xl border border-indigo-500/30 bg-slate-900/80 p-5"
         >
-          <h2 className="text-base font-semibold text-white">Create a Custom List</h2>
+          <h2 className="text-base font-semibold text-slate-100">Create a Custom List</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-300">List Name</label>
@@ -218,7 +218,7 @@ export default function ListsPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. MCU Chronological Order"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
               />
             </div>
             <div>
@@ -231,7 +231,7 @@ export default function ListsPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Notes or theme for this list..."
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
               />
             </div>
           </div>
@@ -317,7 +317,7 @@ export default function ListsPage() {
                 <div className="flex items-start justify-between gap-2">
                   <Link
                     href={`/lists/${list.id}`}
-                    className="truncate text-base font-semibold text-white hover:text-indigo-300"
+                    className="truncate text-base font-semibold text-slate-100 hover:text-indigo-300"
                   >
                     {list.name}
                   </Link>
@@ -355,7 +355,7 @@ export default function ListsPage() {
                   <button
                     type="button"
                     onClick={() => startEdit(list)}
-                    className="rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+                    className="rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-300 hover:bg-slate-800 hover:text-slate-100"
                     title="Edit list"
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -393,11 +393,11 @@ export default function ListsPage() {
             className="w-full max-w-md space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-white">Edit List</h3>
+              <h3 className="text-base font-semibold text-slate-100">Edit List</h3>
               <button
                 type="button"
                 onClick={() => setEditing(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -410,7 +410,7 @@ export default function ListsPage() {
                 maxLength={150}
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
               />
             </div>
             <div>
@@ -420,7 +420,7 @@ export default function ListsPage() {
                 maxLength={2000}
                 value={editDescription}
                 onChange={(e) => setEditDescription(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-indigo-500"
               />
             </div>
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-300">

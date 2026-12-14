@@ -181,7 +181,7 @@ export default function BackupRestorePage() {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center">
         <ArchiveRestore className="mx-auto mb-3 h-8 w-8 text-indigo-400" />
-        <h1 className="text-lg font-semibold text-white">Sign in to Backup &amp; Restore</h1>
+        <h1 className="text-lg font-semibold text-slate-100">Sign in to Backup &amp; Restore</h1>
         <p className="mt-2 text-sm text-slate-400">
           Import TV Time CSV/ZIP backups or export your TrackIT library.
         </p>
@@ -198,7 +198,7 @@ export default function BackupRestorePage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-white">Backup &amp; Restore</h1>
+        <h1 className="text-2xl font-bold text-slate-100">Backup &amp; Restore</h1>
         <p className="text-sm text-slate-400">
           Import TV Time CSV/ZIP exports (compatible with Trakt&apos;s TV Time backup format), or
           export and restore full TrackIT JSON backups.
@@ -217,7 +217,7 @@ export default function BackupRestorePage() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <FileJson className="h-5 w-5 shrink-0 text-indigo-400" />
-              <h2 className="text-base font-semibold text-white">
+              <h2 className="text-base font-semibold text-slate-100">
                 Export Full TrackIT Backup (JSON)
               </h2>
             </div>
@@ -243,7 +243,7 @@ export default function BackupRestorePage() {
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6">
         <div className="flex items-center gap-2">
           <Upload className="h-5 w-5 shrink-0 text-cyan-400" />
-          <h2 className="text-lg font-semibold text-white">Import TV Time Backup (CSV / ZIP)</h2>
+          <h2 className="text-lg font-semibold text-slate-100">Import TV Time Backup (CSV / ZIP)</h2>
         </div>
         <p className="mt-1 break-words text-xs text-slate-400">
           Select <code className="text-slate-300">tvtime-movies-*.csv</code>,{" "}
@@ -287,7 +287,7 @@ export default function BackupRestorePage() {
               <span className="font-semibold uppercase tracking-wider text-indigo-300">
                 Job {activeJob.job_id.slice(0, 8)} &middot; {activeJob.status}
               </span>
-              <span className="font-semibold text-white">{activeJob.percent}%</span>
+              <span className="font-semibold text-slate-100">{activeJob.percent}%</span>
             </div>
 
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -336,7 +336,7 @@ export default function BackupRestorePage() {
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6">
         <div className="flex items-center gap-2">
           <ArchiveRestore className="h-5 w-5 shrink-0 text-indigo-400" />
-          <h2 className="text-lg font-semibold text-white">Restore TrackIT JSON Backup</h2>
+          <h2 className="text-lg font-semibold text-slate-100">Restore TrackIT JSON Backup</h2>
         </div>
 
         <form onSubmit={handleJsonImport} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">

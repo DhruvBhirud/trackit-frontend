@@ -129,7 +129,7 @@ export default function SubscriptionSettingsPage() {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center">
         <Tv2 className="mx-auto mb-3 h-8 w-8 text-indigo-400" />
-        <h1 className="text-lg font-semibold text-white">
+        <h1 className="text-lg font-semibold text-slate-100">
           Sign in to manage your Streaming Subscriptions
         </h1>
         <Link
@@ -151,7 +151,7 @@ export default function SubscriptionSettingsPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <Tv2 className="h-6 w-6 text-indigo-400" />
-            <h1 className="text-2xl font-bold text-white">Streaming Subscriptions</h1>
+            <h1 className="text-2xl font-bold text-slate-100">Streaming Subscriptions</h1>
           </div>
           <p className="mt-1 text-sm text-slate-400">
             Select services you subscribe to (Netflix, JioHotstar, Prime Video, etc.) to filter
@@ -193,7 +193,7 @@ export default function SubscriptionSettingsPage() {
       {/* Selected subscriptions summary */}
       <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-white">
+          <h2 className="text-sm font-semibold text-slate-100">
             Your Active Subscriptions ({selectedSubs.length})
           </h2>
 
@@ -205,7 +205,7 @@ export default function SubscriptionSettingsPage() {
                 setLoadingProviders(true);
                 setRegionOverride(e.target.value);
               }}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-500"
+              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-indigo-500"
             >
               {REGIONS.map((r) => (
                 <option key={r.code} value={r.code}>
@@ -249,7 +249,7 @@ export default function SubscriptionSettingsPage() {
       <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-slate-100">
               Available Streaming Services ({activeRegion})
             </h2>
             <p className="text-xs text-slate-400">
@@ -263,13 +263,13 @@ export default function SubscriptionSettingsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search Netflix, Hotstar, Prime..."
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-7 text-sm text-white outline-none focus:border-indigo-500 sm:text-xs"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-7 text-sm text-slate-100 outline-none focus:border-indigo-500 sm:text-xs"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

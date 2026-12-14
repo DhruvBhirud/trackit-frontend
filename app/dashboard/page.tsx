@@ -356,7 +356,7 @@ export default function DashboardPage() {
     <div className="space-y-10">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-white">My Shows &amp; Up Next</h1>
+          <h1 className="text-2xl font-bold text-slate-100">My Shows &amp; Up Next</h1>
           <p className="text-sm text-slate-400">
             Progress is computed from aired episodes watched, plus trending TV shows on TMDB.
           </p>
@@ -365,7 +365,7 @@ export default function DashboardPage() {
           {user && (
             <Link
               href="/calendar"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-200 hover:border-indigo-500/50 hover:text-white sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-200 hover:border-indigo-500/50 hover:text-slate-100 sm:w-auto"
             >
               <CalendarDays className="h-4 w-4 text-indigo-400" />
               Calendar
@@ -398,7 +398,7 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <PlayCircle className="h-5 w-5 text-emerald-400" />
-              <h2 className="text-lg font-semibold text-white">
+              <h2 className="text-lg font-semibold text-slate-100">
                 Up Next ({upNextData.total.toLocaleString()})
               </h2>
             </div>
@@ -470,7 +470,7 @@ export default function DashboardPage() {
                       <div className="min-w-0 flex-1">
                         <Link
                           href={`/shows/${show.id}`}
-                          className="block truncate text-sm font-semibold text-white hover:text-indigo-300"
+                          className="block truncate text-sm font-semibold text-slate-100 hover:text-indigo-300"
                         >
                           {show.name}
                         </Link>
@@ -529,7 +529,7 @@ export default function DashboardPage() {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-2">
             <Tv className="h-5 w-5 text-indigo-400" />
-            <h2 className="text-lg font-semibold text-white">
+            <h2 className="text-lg font-semibold text-slate-100">
               Tracked Shows{user ? ` (${showsData.total.toLocaleString()})` : ""}
             </h2>
           </div>
@@ -543,13 +543,13 @@ export default function DashboardPage() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Filter my shows..."
-                  className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white outline-none focus:border-indigo-500 sm:w-48 sm:text-xs"
+                  className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-slate-100 outline-none focus:border-indigo-500 sm:w-48 sm:text-xs"
                 />
                 {(searchInput || activeSearch) && (
                   <button
                     type="button"
                     onClick={clearSearch}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -629,7 +629,7 @@ export default function DashboardPage() {
                         <div className="flex items-start justify-between gap-2">
                           <Link
                             href={`/shows/${show.id}`}
-                            className="truncate text-sm font-semibold text-white hover:text-indigo-300 sm:text-base"
+                            className="truncate text-sm font-semibold text-slate-100 hover:text-indigo-300 sm:text-base"
                           >
                             {show.name}
                           </Link>
@@ -773,7 +773,7 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Flame className="h-5 w-5 text-amber-400" />
-            <h2 className="text-lg font-semibold text-white">Browse Shows</h2>
+            <h2 className="text-lg font-semibold text-slate-100">Browse Shows</h2>
           </div>
 
           <div className="flex gap-2">

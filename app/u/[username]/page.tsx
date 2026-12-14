@@ -438,7 +438,7 @@ export default function UserProfilePage() {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-center">
         <Users className="mx-auto mb-3 h-8 w-8 text-slate-500" />
-        <h1 className="text-lg font-semibold text-white">Member not found</h1>
+        <h1 className="text-lg font-semibold text-slate-100">Member not found</h1>
         <Link
           href="/community"
           className="mt-4 inline-block rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
@@ -464,7 +464,7 @@ export default function UserProfilePage() {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-xl font-bold text-white sm:text-2xl">
+                <h1 className="truncate text-xl font-bold text-slate-100 sm:text-2xl">
                   {displayName}
                 </h1>
                 {profile.is_private ? (
@@ -575,7 +575,7 @@ export default function UserProfilePage() {
         {profile.incoming_request_pending && (
           <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-4 py-3 sm:flex-row sm:items-center">
             <p className="text-xs font-medium text-indigo-200">
-              <strong className="text-white">@{profile.username}</strong> requested to follow your
+              <strong className="text-slate-100">@{profile.username}</strong> requested to follow your
               private account. Accept to let them see your shows and follow them back.
             </p>
             <div className="flex items-center gap-2">
@@ -607,7 +607,7 @@ export default function UserProfilePage() {
             onClick={() => openTab("shows")}
             className="rounded-xl bg-slate-950/70 p-2.5 text-left transition hover:bg-slate-800/80 disabled:opacity-60"
           >
-            <p className="text-base font-bold text-white">
+            <p className="text-base font-bold text-slate-100">
               {profile.can_view_library
                 ? profile.shows_watching + profile.shows_completed
                 : "—"}
@@ -620,7 +620,7 @@ export default function UserProfilePage() {
             onClick={() => openTab("movies")}
             className="rounded-xl bg-slate-950/70 p-2.5 text-left transition hover:bg-slate-800/80 disabled:opacity-60"
           >
-            <p className="text-base font-bold text-white">
+            <p className="text-base font-bold text-slate-100">
               {profile.can_view_library ? profile.movies_watched : "—"}
             </p>
             <p className="text-xs text-slate-400">Movies</p>
@@ -631,7 +631,7 @@ export default function UserProfilePage() {
             onClick={() => openTab("watchlist")}
             className="rounded-xl bg-slate-950/70 p-2.5 text-left transition hover:bg-slate-800/80 disabled:opacity-60"
           >
-            <p className="text-base font-bold text-white">
+            <p className="text-base font-bold text-slate-100">
               {profile.can_view_library ? profile.watchlist_count : "—"}
             </p>
             <p className="text-xs text-slate-400">Want to Watch</p>
@@ -642,7 +642,7 @@ export default function UserProfilePage() {
             onClick={() => openTab("followers")}
             className="rounded-xl bg-slate-950/70 p-2.5 text-left transition hover:bg-slate-800/80 disabled:opacity-60"
           >
-            <p className="text-base font-bold text-white">{profile.followers_count}</p>
+            <p className="text-base font-bold text-slate-100">{profile.followers_count}</p>
             <p className="text-xs text-slate-400">Followers</p>
           </button>
           <button
@@ -651,7 +651,7 @@ export default function UserProfilePage() {
             onClick={() => openTab("following")}
             className="col-span-2 rounded-xl bg-slate-950/70 p-2.5 text-left transition hover:bg-slate-800/80 disabled:opacity-60 sm:col-span-1"
           >
-            <p className="text-base font-bold text-white">{profile.following_count}</p>
+            <p className="text-base font-bold text-slate-100">{profile.following_count}</p>
             <p className="text-xs text-slate-400">Following</p>
           </button>
         </div>
@@ -666,7 +666,7 @@ export default function UserProfilePage() {
       {!profile.can_view_library ? (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center">
           <Lock className="mx-auto mb-3 h-9 w-9 text-amber-400" />
-          <h2 className="text-base font-semibold text-white">This Account Is Private</h2>
+          <h2 className="text-base font-semibold text-slate-100">This Account Is Private</h2>
           <p className="mt-1 text-sm text-slate-400">
             {profile.follow_requested
               ? `Your follow request to @${profile.username} is pending approval.`
@@ -717,7 +717,7 @@ export default function UserProfilePage() {
                     value={showSearchInput}
                     onChange={(e) => setShowSearchInput(e.target.value)}
                     placeholder="Filter shows..."
-                    className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white outline-none focus:border-indigo-500 sm:text-xs"
+                    className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-xs"
                   />
                   {(showSearchInput || showActiveSearch) && (
                     <button
@@ -728,7 +728,7 @@ export default function UserProfilePage() {
                         setShowsPage(1);
                         setLoadingShows(true);
                       }}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -792,7 +792,7 @@ export default function UserProfilePage() {
                               <div className="flex items-start justify-between gap-2">
                                 <Link
                                   href={`/shows/${item.show.id}`}
-                                  className="truncate text-sm font-semibold text-white hover:text-indigo-300"
+                                  className="truncate text-sm font-semibold text-slate-100 hover:text-indigo-300"
                                 >
                                   {item.show.name}
                                 </Link>
@@ -853,7 +853,7 @@ export default function UserProfilePage() {
                   value={movieSearchInput}
                   onChange={(e) => setMovieSearchInput(e.target.value)}
                   placeholder="Filter watched movies..."
-                  className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white outline-none focus:border-indigo-500 sm:text-xs"
+                  className="w-full rounded-lg border border-slate-800 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-slate-100 outline-none focus:border-indigo-500 sm:text-xs"
                 />
                 {(movieSearchInput || movieActiveSearch) && (
                   <button
@@ -864,7 +864,7 @@ export default function UserProfilePage() {
                       setMoviesPage(1);
                       setLoadingMovies(true);
                     }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -905,7 +905,7 @@ export default function UserProfilePage() {
                             <div>
                               <Link
                                 href={`/movies/${movie.id}`}
-                                className="block truncate text-sm font-semibold text-white hover:text-indigo-300"
+                                className="block truncate text-sm font-semibold text-slate-100 hover:text-indigo-300"
                               >
                                 {movie.title}
                               </Link>
@@ -1012,7 +1012,7 @@ export default function UserProfilePage() {
                             <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">
                               {item.item_type}
                             </span>
-                            <p className="truncate text-sm font-semibold text-white">{title}</p>
+                            <p className="truncate text-sm font-semibold text-slate-100">{title}</p>
                             <p className="mt-1 text-xs text-slate-400">Wants to watch</p>
                           </div>
                         </Link>
@@ -1089,7 +1089,7 @@ export default function UserProfilePage() {
                           })}
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="truncate text-sm font-semibold text-white">
+                          <h3 className="truncate text-sm font-semibold text-slate-100">
                             {list.name}
                           </h3>
                           {list.is_public ? (

@@ -44,7 +44,7 @@ export default function NotificationSettingsPage() {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center">
         <Bell className="mx-auto mb-3 h-8 w-8 text-indigo-400" />
-        <h1 className="text-lg font-semibold text-white">
+        <h1 className="text-lg font-semibold text-slate-100">
           Sign in to manage notification settings
         </h1>
         <Link
@@ -66,7 +66,7 @@ export default function NotificationSettingsPage() {
         <div>
           <div className="flex items-center gap-2.5">
             <Bell className="h-6 w-6 text-indigo-400" />
-            <h1 className="text-2xl font-bold text-white">Notification Settings</h1>
+            <h1 className="text-2xl font-bold text-slate-100">Notification Settings</h1>
           </div>
           <p className="mt-1 text-sm text-slate-400">
             Control in-app alerts when tracked shows air new episodes or watchlisted movies release.
@@ -99,7 +99,7 @@ export default function NotificationSettingsPage() {
               <Tv className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-white">New Episode Alerts</h2>
+              <h2 className="text-sm font-semibold text-slate-100">New Episode Alerts</h2>
               <p className="mt-0.5 text-xs text-slate-400">
                 Notify you when an episode airs for a show you are tracking or want to watch
                 (excludes dropped shows).
@@ -130,7 +130,7 @@ export default function NotificationSettingsPage() {
               <Film className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-white">Movie Release Alerts</h2>
+              <h2 className="text-sm font-semibold text-slate-100">Movie Release Alerts</h2>
               <p className="mt-0.5 text-xs text-slate-400">
                 Notify you when a movie in your Watchlist reaches its theatrical or digital release
                 date.

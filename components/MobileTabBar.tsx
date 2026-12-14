@@ -15,13 +15,18 @@ import {
   LayoutDashboard,
   ListOrdered,
   Menu,
+  Monitor,
+  Moon,
+  Palette,
   Search,
+  Sun,
   Tv,
   User,
   Users,
   X,
 } from "lucide-react";
 import { useAuth } from "./AuthProvider";
+import { ThemeMode, useTheme } from "./ThemeProvider";
 
 const primaryTabs = [
   { href: "/dashboard", label: "Shows", icon: LayoutDashboard },
@@ -39,13 +44,21 @@ const moreItems = [
   { href: "/settings/backup", label: "Backup & Restore", icon: ArchiveRestore },
   { href: "/settings/subscriptions", label: "Streaming Subscriptions", icon: Tv },
   { href: "/settings/notifications", label: "Notification Settings", icon: Bell },
+  { href: "/settings/appearance", label: "Appearance & Theme", icon: Palette },
   { href: "/settings/api-apps", label: "Developer API Apps", icon: KeyRound },
   { href: "/activate", label: "Activate Device", icon: Tv },
+];
+
+const mobileThemeOptions: { mode: ThemeMode; label: string; icon: typeof Moon }[] = [
+  { mode: "dark", label: "Dark", icon: Moon },
+  { mode: "light", label: "Light", icon: Sun },
+  { mode: "system", label: "Device", icon: Monitor },
 ];
 
 export function MobileTabBar() {
   const pathname = usePathname();
   const { user } = useAuth();
+  const { themeMode, setThemeMode } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
 
   const isMoreActive = moreItems.some(
@@ -70,10 +83,31 @@ export function MobileTabBar() {
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
+            </div>
+            <div className="mb-3 grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-slate-950/70 p-1">
+              {mobileThemeOptions.map((opt) => {
+                const Icon = opt.icon;
+                const selected = themeMode === opt.mode;
+                return (
+                  <button
+                    key={opt.mode}
+                    type="button"
+                    onClick={() => setThemeMode(opt.mode)}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition ${
+                      selected
+                        ? "bg-indigo-600 text-white"
+                        : "text-slate-300 hover:bg-slate-800"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
             </div>
             <div className="grid grid-cols-2 gap-2">
               {user && (

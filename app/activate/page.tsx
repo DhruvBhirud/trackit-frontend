@@ -39,7 +39,7 @@ export default function ActivateDevicePage() {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-7 text-center">
         <Tv className="mx-auto mb-3 h-10 w-10 text-indigo-400" />
-        <h1 className="text-xl font-bold text-white">Activate Device</h1>
+        <h1 className="text-xl font-bold text-slate-100">Activate Device</h1>
         <p className="mt-2 text-sm text-slate-400">
           Sign in to link a media player or TV app with your activation code.
         </p>
@@ -56,7 +56,7 @@ export default function ActivateDevicePage() {
   return (
     <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-5 sm:p-7">
       <Tv className="mb-3 h-9 w-9 text-indigo-400" />
-      <h1 className="text-xl font-bold text-white">Activate Device</h1>
+      <h1 className="text-xl font-bold text-slate-100">Activate Device</h1>
       <p className="mt-1 text-sm text-slate-400">
         Enter the code displayed on your media player or TV client.
       </p>
@@ -79,7 +79,7 @@ export default function ActivateDevicePage() {
           value={userCode}
           onChange={(e) => setUserCode(e.target.value.toUpperCase())}
           placeholder="ABCD1234"
-          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-center font-mono text-lg tracking-widest text-white outline-none focus:border-indigo-500"
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-center font-mono text-lg tracking-widest text-slate-100 outline-none focus:border-indigo-500"
         />
         <div className="flex gap-3">
           <button

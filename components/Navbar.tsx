@@ -21,8 +21,12 @@ import {
   LayoutDashboard,
   ListOrdered,
   LogOut,
+  Monitor,
+  Moon,
+  Palette,
   Search,
   Settings,
+  Sun,
   Tv,
   User as UserIcon,
   Users,
@@ -45,6 +49,7 @@ import { useBusySet } from "@/lib/hooks/useBusySet";
 import { useAuth } from "./AuthProvider";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { FollowButton } from "./FollowButton";
+import { ThemeMode, useTheme } from "./ThemeProvider";
 
 const primaryNavItems = [
   { href: "/dashboard", label: "My Shows", icon: LayoutDashboard },
@@ -64,13 +69,21 @@ const moreNavItems = [
   { href: "/settings/tmdb", label: "TMDB API Key", icon: Settings },
   { href: "/settings/subscriptions", label: "Subscriptions", icon: Tv },
   { href: "/settings/notifications", label: "Notification Settings", icon: Bell },
+  { href: "/settings/appearance", label: "Theme & Appearance", icon: Palette },
   { href: "/activate", label: "Activate Device", icon: Tv },
+];
+
+const themeChoices: { mode: ThemeMode; label: string; icon: typeof Moon }[] = [
+  { mode: "dark", label: "Dark", icon: Moon },
+  { mode: "light", label: "Light", icon: Sun },
+  { mode: "system", label: "Auto", icon: Monitor },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logout } = useAuth();
+  const { themeMode, setThemeMode } = useTheme();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -436,7 +449,7 @@ export function Navbar() {
           <div className="flex min-w-0 items-center gap-3 xl:gap-4">
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-bold tracking-tight text-white sm:text-lg"
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap text-base font-bold tracking-tight text-slate-100 sm:text-lg"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm shadow-indigo-500/30">
                 <Tv className="h-4 w-4" />
@@ -457,7 +470,7 @@ export function Navbar() {
                     className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium transition xl:px-2.5 xl:text-[13px] ${
                       active
                         ? "bg-indigo-500/15 text-indigo-300"
-                        : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                        : "text-slate-300 hover:bg-slate-800/70 hover:text-slate-100"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -471,7 +484,7 @@ export function Navbar() {
                 className={`hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition xl:flex ${
                   pathname === "/stats"
                     ? "bg-indigo-500/15 text-indigo-300"
-                    : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                    : "text-slate-300 hover:bg-slate-800/70 hover:text-slate-100"
                 }`}
               >
                 <BarChart3 className="h-3.5 w-3.5 shrink-0" />
@@ -485,7 +498,7 @@ export function Navbar() {
                   className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium transition xl:px-2.5 xl:text-[13px] ${
                     moreOpen || isMoreActive
                       ? "bg-indigo-500/15 text-indigo-300"
-                      : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                      : "text-slate-300 hover:bg-slate-800/70 hover:text-slate-100"
                   }`}
                 >
                   <span>More</span>
@@ -530,6 +543,32 @@ export function Navbar() {
                         </Link>
                       );
                     })}
+                    <div className="mt-1.5 border-t border-slate-800 pt-1.5">
+                      <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        Theme
+                      </p>
+                      <div className="grid grid-cols-3 gap-1 px-1 pb-0.5">
+                        {themeChoices.map((choice) => {
+                          const Icon = choice.icon;
+                          const selected = themeMode === choice.mode;
+                          return (
+                            <button
+                              key={choice.mode}
+                              type="button"
+                              onClick={() => setThemeMode(choice.mode)}
+                              className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[11px] font-semibold transition ${
+                                selected
+                                  ? "bg-indigo-600 text-white"
+                                  : "text-slate-300 hover:bg-slate-800 hover:text-slate-100"
+                              }`}
+                            >
+                              <Icon className="h-3 w-3 shrink-0" />
+                              <span>{choice.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -559,7 +598,7 @@ export function Navbar() {
                     }
                   }}
                   placeholder="Search titles or categories..."
-                  className="w-full rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-white placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-44 sm:pl-7 sm:pr-6 sm:text-xs md:w-52 lg:w-32 xl:w-44"
+                  className="w-full rounded-l-lg border border-r-0 border-slate-700 bg-slate-900 py-1.5 pl-8 pr-7 text-base text-slate-100 placeholder-slate-400 outline-none focus:border-indigo-500 sm:w-44 sm:pl-7 sm:pr-6 sm:text-xs md:w-52 lg:w-32 xl:w-44"
                 />
                 {searchQuery && (
                   <button
@@ -571,7 +610,7 @@ export function Navbar() {
                       setSearchError(null);
                       setActionNotice(null);
                     }}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-white"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-100"
                     title="Clear"
                   >
                     <X className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
@@ -600,7 +639,7 @@ export function Navbar() {
                   <button
                     type="button"
                     onClick={() => setDropdownOpen(false)}
-                    className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                    className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
                     title="Close"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -674,7 +713,7 @@ export function Navbar() {
                               <Link
                                 href={detailHref}
                                 onClick={() => setDropdownOpen(false)}
-                                className="mt-0.5 block truncate text-xs font-semibold text-white hover:text-indigo-300"
+                                className="mt-0.5 block truncate text-xs font-semibold text-slate-100 hover:text-indigo-300"
                               >
                                 {item.title}
                               </Link>
@@ -792,7 +831,7 @@ export function Navbar() {
                   {notifOpen && (
                     <div className="fixed inset-x-3 top-14 z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
                       <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5">
-                        <span className="text-xs font-semibold text-white">Notifications</span>
+                        <span className="text-xs font-semibold text-slate-100">Notifications</span>
                         <div className="flex items-center gap-2">
                           {unreadCount > 0 && (
                             <button
@@ -807,14 +846,14 @@ export function Navbar() {
                             href="/settings/notifications"
                             onClick={() => setNotifOpen(false)}
                             title="Notification settings"
-                            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
                           >
                             <Settings className="h-3.5 w-3.5" />
                           </Link>
                           <button
                             type="button"
                             onClick={() => setNotifOpen(false)}
-                            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                            className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -875,7 +914,7 @@ export function Navbar() {
                                     )}
                                   </div>
                                   <div className="min-w-0 flex-1 text-xs leading-relaxed text-slate-300">
-                                    <p className="font-semibold text-white">
+                                    <p className="font-semibold text-slate-100">
                                       {isEpisode
                                         ? `${n.show?.name ?? "Show"} · ${epCode}`
                                         : n.movie?.title ?? "Watchlisted Movie"}
@@ -912,12 +951,12 @@ export function Navbar() {
                                       <Link
                                         href={`/u/${actor.username}`}
                                         onClick={() => setNotifOpen(false)}
-                                        className="font-semibold text-white hover:text-indigo-300"
+                                        className="font-semibold text-slate-100 hover:text-indigo-300"
                                       >
                                         {actorName}
                                       </Link>
                                     ) : (
-                                      <span className="font-semibold text-white">Member</span>
+                                      <span className="font-semibold text-slate-100">Member</span>
                                     )}{" "}
                                     {n.type === "follow_request"
                                       ? "requested to follow you."
@@ -1008,7 +1047,7 @@ export function Navbar() {
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/login"
-                  className="shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium text-slate-300 transition hover:text-white sm:px-2.5"
+                  className="shrink-0 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium text-slate-300 transition hover:text-slate-100 sm:px-2.5"
                 >
                   Sign in
                 </Link>
